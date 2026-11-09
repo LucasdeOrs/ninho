@@ -3,7 +3,7 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-09, release `v0.2.0` (ticket #2)
+**Última atualização:** 2026-11-09, ticket #3 (criaturas em SVG), aguardando release
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
 **Versão em `master`:** `v0.2.0`
 
@@ -16,6 +16,8 @@
 - Fonte Nunito (regular, semibold, bold, extrabold) via `@expo-google-fonts/nunito`, com a splash segurando até carregar
 - Fundo da splash (claro e escuro, vale a partir do próximo build nativo) e da primeira pintura na web no tema do aparelho, sem "flash claro" no tema escuro
 - Componentes base `AppText`, `Button` e `Card`, com rótulo de acessibilidade e área de toque de 44 pt
+- Criaturas próprias em SVG (`react-native-svg`): componente `<Creature species color mood size />` com 3 espécies de silhuetas diferentes (Pufe, Pingo e Dengo; no código `puff`, `sprout`, `horn`), 6 cores pastel cada e expressões para os 6 humores (feliz, tranquilo, triste, com fome, com sono, sujinho). Respiração e piscada sutis com Reanimated, desligadas quando o aparelho pede para reduzir movimento. Nomes em português em `app/src/constants/creature-labels.ts`
+- Galeria de criaturas só para desenvolvimento em `/dev/creatures` (botão "Galeria de criaturas (dev)" na tela inicial, ou `http://localhost:8081/dev/creatures` na web); some no app publicado (`__DEV__`)
 - Fluxo de trabalho, modelos de ticket e PR, e os agentes `dev`, `revisor` e `tester`
 - Verificação de qualidade em `app/`: `npm run lint` (ESLint do Expo), `npm run typecheck` (`tsc --noEmit`), `npm test` (Jest com `jest-expo` e React Native Testing Library), `npm run format` e `npm run format:check` (Prettier)
 - CI no GitHub Actions (`.github/workflows/ci.yml`) rodando lint, typecheck, format:check e testes em todo PR para `dev` e `master`
@@ -29,7 +31,6 @@ Nenhum ticket em andamento.
 
 | # | Ticket | Tipo | Depende de |
 | --- | --- | --- | --- |
-| 3 | Criaturas próprias em SVG: 3 espécies, cores e expressões por humor | feat | 2 |
 | 4 | Regras do jogo em TypeScript puro: necessidades, queda com o tempo, humor, sequência de dias | feat | 1 |
 | 5 | Onboarding local: nomes do casal, escolher criatura, cor e nome do filhote | feat | 3, 4 |
 | 6 | Tela do filhote com os 4 cuidados, humor e histórico de quem cuidou (dados locais) | feat | 5 |
@@ -41,12 +42,13 @@ Nenhum ticket em andamento.
 | 12 | Evolução em 3 fases | feat | 10 |
 | 13 | Card de marco para os stories | feat | 12 |
 
-Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). O #1 (qualidade e CI) já foi entregue e o #2 (tema visual) está em `dev`.
+Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já foram entregues o #1 (qualidade e CI) e o #2 (tema visual); o #3 (criaturas em SVG) está em `dev`.
 
 ## Fluxos principais já entregues (para regressão do tester)
 
 1. Abrir o app (web em 375 px e celular): splash até a fonte carregar, depois a tela inicial "Ninho" com a fonte Nunito.
 2. Tema claro e escuro: a tela segue o tema do aparelho, sem flash de cor clara no escuro e sem rolagem horizontal.
+3. Galeria de criaturas (só em desenvolvimento): as 3 espécies em todos os humores e cores, em 64 e 96 px, com respiração e piscada; os botões de cor trocam todas as criaturas.
 
 ## Decisões tomadas
 
@@ -67,10 +69,13 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). O #
 | 2026-11-09 | Todo texto com contraste WCAG AA (4.5:1); toques com pelo menos 44 pt |
 | 2026-11-09 | `app/LICENSE` (MIT do template) removido: o projeto é privado e proprietário |
 | 2026-11-09 | Na web, o app só renderiza depois da hidratação (`useHydrated`), e o fundo da página vem do CSS por `prefers-color-scheme` |
+| 2026-11-09 | Criaturas: estilo chibi (olhos grandes, bochechas coradas, contorno arredondado), 3 silhuetas bem diferentes, cores pastel do tema; identificadores em inglês e nomes visíveis só em `creature-labels.ts` |
+| 2026-11-09 | Nomes das espécies (escolha do dono): Pufe (`puff`), Pingo (`sprout`) e Dengo (`horn`) |
+| 2026-11-09 | Contraste das criaturas: o que fica sobre o fundo (contorno, "zzz") muda com o tema e tem pelo menos 3:1 contra fundo e cartão; o que fica sobre o corpo (rosto, lágrima, baba, sujeira) tem pelo menos 3:1 contra todas as cores de corpo. Conferido em teste |
+| 2026-11-09 | Telas de desenvolvimento ficam em `src/app/dev/` e são protegidas com `Stack.Protected guard={__DEV__}` |
 
 ## Perguntas em aberto
 
-- Nomes das 3 espécies de criatura.
 - Quem será a ilustradora e qual o orçamento.
 
 ## Histórico de versões

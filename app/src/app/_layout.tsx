@@ -71,6 +71,10 @@ export default function RootLayout() {
           headerShadowVisible: false,
         }}>
         <Stack.Screen name="index" options={{ title: 'Ninho', headerShown: false }} />
+        {/* Telas de desenvolvimento: fora do ar no app publicado. */}
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="dev/creatures" options={{ title: 'Galeria de criaturas' }} />
+        </Stack.Protected>
       </Stack>
     </ThemeProvider>
   );

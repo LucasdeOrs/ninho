@@ -1,15 +1,14 @@
 import type { CreatureColor, Mood, Species } from '@/constants/creatures';
 
 /**
- * Nomes em português que o usuário vê. Único lugar para trocar quando o dono decidir
- * os nomes definitivos das espécies.
+ * Nomes em português que o usuário vê. Único lugar para trocá-los.
  */
 
-// Nomes provisórios, aguardando a escolha do dono (ver o PR do ticket #3).
+// Nomes escolhidos pelo dono no PR do ticket #3.
 export const SPECIES_LABELS: Record<Species, string> = {
   puff: 'Pufe',
-  sprout: 'Broto',
-  horn: 'Tuco',
+  sprout: 'Pingo',
+  horn: 'Dengo',
 };
 
 export const MOOD_LABELS: Record<Mood, string> = {

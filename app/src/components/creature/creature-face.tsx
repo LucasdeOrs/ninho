@@ -132,7 +132,7 @@ function Drop({ x, y, testID }: Point & { testID: string }) {
       testID={testID}
       d={`M${x} ${y} C${x - 3.5} ${y + 5} ${x - 3} ${y + 9} ${x} ${y + 9} C${x + 3} ${y + 9} ${x + 3.5} ${y + 5} ${x} ${y} Z`}
       fill={CREATURE_INK.water}
-      stroke={CREATURE_INK.outline}
+      stroke={CREATURE_INK.face}
       strokeWidth={1.5}
       strokeLinejoin="round"
     />
@@ -140,12 +140,12 @@ function Drop({ x, y, testID }: Point & { testID: string }) {
 }
 
 /** Um "Z" desenhado com traço, para não depender de fonte dentro do SVG. */
-function SleepZ({ x, y, size }: Point & { size: number }) {
+function SleepZ({ x, y, size, color }: Point & { size: number; color: string }) {
   return (
     <Path
       d={`M${x} ${y} h${size} l${-size} ${size} h${size}`}
       fill="none"
-      stroke={CREATURE_INK.sleep}
+      stroke={color}
       strokeWidth={2.5}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -158,9 +158,11 @@ type CreatureFaceProps = {
   layout: SpeciesLayout;
   /** Progresso da piscada (0 aberto, 1 fechado). */
   blink: SharedValue<number>;
+  /** Cor do "zzz", que fica sobre o fundo e por isso depende do tema. */
+  sleepColor: string;
 };
 
-export function CreatureFace({ mood, layout, blink }: CreatureFaceProps) {
+export function CreatureFace({ mood, layout, blink, sleepColor }: CreatureFaceProps) {
   const { x, y } = layout.face;
   const left = { x: x - EYE_GAP, y: y - 3 };
   const right = { x: x + EYE_GAP, y: y - 3 };
@@ -189,7 +191,7 @@ export function CreatureFace({ mood, layout, blink }: CreatureFaceProps) {
       {mood === 'dirty' && (
         <G testID="creature-dirt">
           {layout.dirtSpots.map((spot) => (
-            <G key={`${spot.x}-${spot.y}`} opacity={0.75}>
+            <G key={`${spot.x}-${spot.y}`}>
               <Ellipse
                 cx={spot.x}
                 cy={spot.y}
@@ -246,8 +248,8 @@ export function CreatureFace({ mood, layout, blink }: CreatureFaceProps) {
 
       {mood === 'sleepy' && (
         <G testID="creature-zzz">
-          <SleepZ x={layout.sleep.x} y={layout.sleep.y + 10} size={7} />
-          <SleepZ x={layout.sleep.x + 9} y={layout.sleep.y} size={9} />
+          <SleepZ x={layout.sleep.x} y={layout.sleep.y + 10} size={7} color={sleepColor} />
+          <SleepZ x={layout.sleep.x + 9} y={layout.sleep.y} size={9} color={sleepColor} />
         </G>
       )}
     </G>

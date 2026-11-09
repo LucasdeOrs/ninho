@@ -9,10 +9,12 @@ import { creatureDescription } from '@/constants/creature-labels';
 import {
   BLINKING_MOODS,
   CREATURE_PALETTES,
+  CREATURE_THEME_INK,
   type CreatureColor,
   type Mood,
   type Species,
 } from '@/constants/creatures';
+import { useTheme } from '@/hooks/use-theme';
 
 export type CreatureProps = {
   species: Species;
@@ -42,6 +44,8 @@ export function Creature({
   style,
   testID,
 }: CreatureProps) {
+  const { scheme } = useTheme();
+  const themeInk = CREATURE_THEME_INK[scheme];
   const reduceMotion = useReducedMotion();
   const animate = animated && !reduceMotion;
   const breathingStyle = useBreathing(animate);
@@ -55,8 +59,17 @@ export function Creature({
       accessibilityLabel={accessibilityLabel ?? creatureDescription(species, mood)}
       style={[styles.container, { width: size, height: size }, breathingStyle, style]}>
       <Svg width={size} height={size} viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}>
-        <CreatureBody species={species} palette={CREATURE_PALETTES[color]} />
-        <CreatureFace mood={mood} layout={SPECIES_LAYOUT[species]} blink={blink} />
+        <CreatureBody
+          species={species}
+          palette={CREATURE_PALETTES[color]}
+          outline={themeInk.outline}
+        />
+        <CreatureFace
+          mood={mood}
+          layout={SPECIES_LAYOUT[species]}
+          blink={blink}
+          sleepColor={themeInk.sleep}
+        />
       </Svg>
     </Animated.View>
   );

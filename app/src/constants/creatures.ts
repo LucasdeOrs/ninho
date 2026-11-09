@@ -5,6 +5,8 @@
  * (espécies, humores e cores) ficam todos em `creature-labels.ts`, para trocar num lugar só.
  */
 
+import type { ColorSchemeName } from '@/constants/theme';
+
 export const SPECIES = ['puff', 'sprout', 'horn'] as const;
 export type Species = (typeof SPECIES)[number];
 
@@ -35,22 +37,36 @@ export const CREATURE_PALETTES: Record<CreatureColor, CreaturePalette> = {
 };
 
 /**
- * Cores fixas do desenho, iguais em todas as criaturas e nos dois temas.
- * O contorno escuro mantém a criatura legível tanto no fundo creme quanto no roxo.
+ * Cores fixas do desenho, iguais nos dois temas. Ficam sempre por cima do corpo da criatura,
+ * então o contraste que importa é contra as cores de corpo (`CREATURE_PALETTES`): rosto,
+ * lágrima, baba e sujeira têm pelo menos 3:1 contra todos os corpos e barrigas
+ * (conferido em `src/constants/__tests__/creatures-test.ts`).
  */
 export const CREATURE_INK = {
-  outline: '#3B2A3A',
   face: '#3B2A3A',
   eyeShine: '#FFFFFF',
   blush: '#FF8FA3',
   tongue: '#FF8FA3',
-  water: '#8EC9F2',
-  dirt: '#9C7A62',
+  water: '#2A6FB8',
+  dirt: '#7A5A44',
   leaf: '#8ED19F',
-  leafShade: '#5FB57A',
   horn: '#FFF3DB',
-  sleep: '#B9A2E6',
 } as const;
+
+/**
+ * Cores do desenho que ficam por cima do fundo da tela ou do cartão, por isso mudam com o
+ * tema: o contorno da silhueta e o "zzz". Têm pelo menos 3:1 (WCAG 1.4.11) contra
+ * `background` e `surface` do tema (conferido em `creatures-test.ts`).
+ *
+ * | Token   | Claro     | Escuro    |
+ * | ------- | --------- | --------- |
+ * | outline | `#3B2A3A` | `#A48FA8` |
+ * | sleep   | `#6A4FA8` | `#CDBBF3` |
+ */
+export const CREATURE_THEME_INK: Record<ColorSchemeName, { outline: string; sleep: string }> = {
+  light: { outline: '#3B2A3A', sleep: '#6A4FA8' },
+  dark: { outline: '#A48FA8', sleep: '#CDBBF3' },
+};
 
 /** Humores em que a criatura está de olhos abertos e, portanto, pisca. */
 export const BLINKING_MOODS: readonly Mood[] = ['normal', 'sad', 'hungry', 'dirty'];

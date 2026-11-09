@@ -12,7 +12,9 @@ import { CREATURE_INK, type CreaturePalette, type Species } from '@/constants/cr
 
 export const VIEWBOX_SIZE = 120;
 
-const STROKE = { stroke: CREATURE_INK.outline, strokeWidth: 3, strokeLinejoin: 'round' } as const;
+function outlineStroke(outline: string) {
+  return { stroke: outline, strokeWidth: 3, strokeLinejoin: 'round' } as const;
+}
 
 /** Onde ficam o rosto, as manchinhas de sujeira e o "zzz" de cada espécie. */
 export type SpeciesLayout = {
@@ -51,9 +53,10 @@ export const SPECIES_LAYOUT: Record<Species, SpeciesLayout> = {
   },
 };
 
-type BodyProps = { palette: CreaturePalette };
+type BodyProps = { palette: CreaturePalette; outline: string };
 
-function PuffBody({ palette }: BodyProps) {
+function PuffBody({ palette, outline }: BodyProps) {
+  const STROKE = outlineStroke(outline);
   return (
     <G testID="creature-body-puff">
       {/* Patinhas */}
@@ -79,7 +82,8 @@ function PuffBody({ palette }: BodyProps) {
   );
 }
 
-function SproutBody({ palette }: BodyProps) {
+function SproutBody({ palette, outline }: BodyProps) {
+  const STROKE = outlineStroke(outline);
   return (
     <G testID="creature-body-sprout">
       {/* Bracinhos e patinhas */}
@@ -91,7 +95,7 @@ function SproutBody({ palette }: BodyProps) {
       <Path
         d="M60 30 C60 24 60 19 61 14"
         fill="none"
-        stroke={CREATURE_INK.leafShade}
+        stroke={outline}
         strokeWidth={3}
         strokeLinecap="round"
       />
@@ -118,14 +122,15 @@ function SproutBody({ palette }: BodyProps) {
   );
 }
 
-function HornBody({ palette }: BodyProps) {
+function HornBody({ palette, outline }: BodyProps) {
+  const STROKE = outlineStroke(outline);
   return (
     <G testID="creature-body-horn">
       {/* Rabinho com pompom */}
       <Path
         d="M96 88 C107 90 112 82 109 75"
         fill="none"
-        stroke={CREATURE_INK.outline}
+        stroke={outline}
         strokeWidth={3}
         strokeLinecap="round"
       />
@@ -148,7 +153,7 @@ function HornBody({ palette }: BodyProps) {
       <Path
         d="M36 40 Q32 44 26 44 M84 40 Q88 44 94 44"
         fill="none"
-        stroke={CREATURE_INK.outline}
+        stroke={CREATURE_INK.face}
         strokeWidth={2}
         strokeLinecap="round"
       />
@@ -169,7 +174,7 @@ const BODIES: Record<Species, (props: BodyProps) => React.JSX.Element> = {
   horn: HornBody,
 };
 
-export function CreatureBody({ species, palette }: { species: Species; palette: CreaturePalette }) {
+export function CreatureBody({ species, ...props }: { species: Species } & BodyProps) {
   const Body = BODIES[species];
-  return <Body palette={palette} />;
+  return <Body {...props} />;
 }

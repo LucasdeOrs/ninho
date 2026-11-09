@@ -16,8 +16,10 @@ Documento de produto completo: https://claude.ai/artifact/PY68BZ5HuuL5XSAfD7QTQx
 app/                    App React Native + Expo (TypeScript, Expo Router)
   assets/images/        Ícone, splash e favicon (provisórios)
   src/app/              Telas: cada arquivo é uma rota. _layout.tsx: Stack, fonte e tema. +html.tsx: HTML da web
+  src/app/dev/          Telas só de desenvolvimento (protegidas por __DEV__ no _layout.tsx), ex.: galeria de criaturas
   src/components/       Componentes reutilizáveis (AppText, Button, Card)
-  src/constants/        Tema: cores claro/escuro, fonte Nunito, tipografia, espaçamentos (theme.ts)
+  src/components/creature/  Criaturas em SVG: corpos, rosto por humor e animação (<Creature />)
+  src/constants/        Tema (theme.ts); espécies, humores e cores das criaturas (creatures.ts) e seus nomes em português (creature-labels.ts)
   src/hooks/            Hooks (useTheme, useHydrated)
   src/utils/            Funções puras, sem React (ex.: contraste de cores, quando o app está pronto)
   src/types/            Declarações de tipos (expo.d.ts mantém o typecheck funcionando no CI)

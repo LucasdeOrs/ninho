@@ -1,7 +1,9 @@
+import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -35,6 +37,14 @@ export default function HomeScreen() {
               Aqui vai morar o filhote de vocês. Enquanto isso, a gente está arrumando o ninho.
             </AppText>
           </Card>
+
+          {__DEV__ && (
+            <Button
+              label="Galeria de criaturas (dev)"
+              variant="secondary"
+              onPress={() => router.push('/dev/creatures')}
+            />
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -74,7 +74,7 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 
 ## Perguntas em aberto
 
-- Nomes das 3 espécies de criatura (provisórios: Pufe, Broto e Chifrudo; propostas no PR do #3, o dono escolhe antes do merge).
+- Nomes das 3 espécies de criatura (provisórios: Pufe, Broto e Tuco; propostas no PR do #3, o dono escolhe antes do merge).
 - Quem será a ilustradora e qual o orçamento.
 
 ## Histórico de versões

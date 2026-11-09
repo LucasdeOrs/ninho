@@ -9,7 +9,7 @@ import type { CreatureColor, Mood, Species } from '@/constants/creatures';
 export const SPECIES_LABELS: Record<Species, string> = {
   puff: 'Pufe',
   sprout: 'Broto',
-  horn: 'Chifrudo',
+  horn: 'Tuco',
 };
 
 export const MOOD_LABELS: Record<Mood, string> = {

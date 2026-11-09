@@ -3,9 +3,9 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-09, ticket #3 (criaturas em SVG), aguardando release
+**Última atualização:** 2026-11-09, release `v0.3.0` (ticket #3)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
-**Versão em `master`:** `v0.2.0`
+**Versão em `master`:** `v0.3.0`
 
 ## O que já existe
 
@@ -84,6 +84,7 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | --- | --- | --- |
 | `v0.1.0` | 2026-11-09 | Base do projeto: Expo SDK 58 com o template de exemplo, lint, typecheck, Prettier, Jest e CI no GitHub Actions (#1) |
 | `v0.2.0` | 2026-11-09 | Template removido; tema visual do Ninho (paleta pastel clara e escura, fonte Nunito), navegação em pilha, componentes base (texto, botão, cartão) e tela inicial provisória (#2) |
+| `v0.3.0` | 2026-11-09 | Criaturas próprias em SVG (Pufe, Pingo e Dengo), 6 cores, 6 humores, respiração e piscada (respeitando "reduzir movimento") e galeria de desenvolvimento (#3) |
 
 ## Como rodar
 

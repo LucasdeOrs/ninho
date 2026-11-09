@@ -17,7 +17,7 @@
 - Fundo da splash (claro e escuro, vale a partir do próximo build nativo) e da primeira pintura na web no tema do aparelho, sem "flash claro" no tema escuro
 - Componentes base `AppText`, `Button` e `Card`, com rótulo de acessibilidade e área de toque de 44 pt
 - Criaturas próprias em SVG (`react-native-svg`): componente `<Creature species color mood size />` com 3 espécies de silhuetas diferentes (Pufe, Pingo e Dengo; no código `puff`, `sprout`, `horn`), 6 cores pastel cada e expressões para os 6 humores (feliz, tranquilo, triste, com fome, com sono, sujinho). Respiração e piscada sutis com Reanimated, desligadas quando o aparelho pede para reduzir movimento. Nomes em português em `app/src/constants/creature-labels.ts`
-- Regras do jogo em `app/src/game/` (TypeScript puro, sem React nem Expo, pronto para as Cloud Functions): 4 necessidades de 0 a 100 que caem com o tempo (calculado por timestamps, funciona com o app fechado), 4 cuidados com limite contra repetição, sono que recupera energia ao longo de horas (e cochilo sozinho quando a energia acaba), humor derivado das necessidades com bônus do casal, sequência de dias do casal no fuso de Brasília. O filhote nunca morre: o pior estado é "triste". Todos os números em `app/src/game/config.ts`; cobertura de testes de 100% exigida nessa pasta; simulação de 3 dias em `app/src/game/__tests__/__snapshots__/simulation-test.ts.snap`
+- Regras do jogo em `app/src/game/` (TypeScript puro, sem React nem Expo, pronto para as Cloud Functions): 4 necessidades de 0 a 100 que caem com o tempo (calculado por timestamps, funciona com o app fechado), 4 cuidados com limite contra repetição, sono que recupera energia ao longo de horas (e cochilo sozinho de até 3 h quando a energia acaba pela queda natural), humor derivado das necessidades com bônus do casal, sequência de dias do casal no fuso de Brasília. O filhote nunca morre: o pior estado é "triste". Todos os números em `app/src/game/config.ts`; cobertura de testes de 100% exigida nessa pasta; simulação de 3 dias em `app/src/game/__tests__/__snapshots__/simulation-test.ts.snap`
 - Galeria de criaturas só para desenvolvimento em `/dev/creatures` (botão "Galeria de criaturas (dev)" na tela inicial, ou `http://localhost:8081/dev/creatures` na web); some no app publicado (`__DEV__`)
 - Fluxo de trabalho, modelos de ticket e PR, e os agentes `dev`, `revisor` e `tester`
 - Verificação de qualidade em `app/`: `npm run lint` (ESLint do Expo), `npm run typecheck` (`tsc --noEmit`), `npm test` (Jest com `jest-expo` e React Native Testing Library), `npm run format` e `npm run format:check` (Prettier)
@@ -73,14 +73,15 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | 2026-11-09 | Nomes das espécies (escolha do dono): Pufe (`puff`), Pingo (`sprout`) e Dengo (`horn`) |
 | 2026-11-09 | Contraste das criaturas: o que fica sobre o fundo (contorno, "zzz") muda com o tema e tem pelo menos 3:1 contra fundo e cartão; o que fica sobre o corpo (rosto, lágrima, baba, sujeira) tem pelo menos 3:1 contra todas as cores de corpo. Conferido em teste |
 | 2026-11-09 | Telas de desenvolvimento ficam em `src/app/dev/` e são protegidas com `Stack.Protected guard={__DEV__}` |
-| 2026-11-09 | Regras do jogo: o casal em que cada um cuida 2 vezes por dia mantém o filhote feliz; só um cuidando deixa com fome, mas não triste; um dia sem ninguém deixa triste e zera a sequência, e ele se recupera no dia seguinte. Números e limiares em `app/src/game/config.ts` |
+| 2026-11-09 | Regras do jogo: o casal em que cada um cuida 2 vezes por dia mantém o filhote feliz; só um cuidando deixa com fome, mas não triste; um dia sem ninguém deixa triste e zera a sequência, e uma rodada de cuidados (alimentar, banho, brincar), mesmo de uma pessoa só, tira do triste na hora (socorro: necessidade abaixo de 25 vai a pelo menos 50). Números e limiares em `app/src/game/config.ts` |
 | 2026-11-09 | Dia do jogo: dia civil de Brasília calculado como UTC−3 fixo (sem horário de verão desde 2019), sem depender do fuso do aparelho e sem biblioteca de datas |
 | 2026-11-09 | Sequência do casal: os dois cuidaram soma 1, só um mantém, ninguém zera |
+| 2026-11-09 | Decisões do dono sobre o jogo: bônus do casal transforma "triste" em "tranquilo" (sem esconder fome, sono ou sujeira); cochilo sozinho mantido; pôr para dormir quem já dorme conta como cuidado; limite contra repetição vale para o casal junto; diversão baixa continua mostrando "triste" até a arte final |
+| 2026-11-09 | Brincar nunca leva a energia abaixo de 5 nem provoca cochilo; repetição que rende 0% não gasta energia nem acorda o filhote |
 | 2026-11-09 | Cuidados fora de ordem ou mais de 5 min no futuro são rejeitados; ler o estado com relógio atrasado mostra o último estado salvo, sem voltar no tempo |
 
 ## Perguntas em aberto
 
-- Balanceamento do jogo (#4): validar com o dono os números de `app/src/game/config.ts` e as dúvidas listadas no PR do #4.
 - Quem será a ilustradora e qual o orçamento.
 
 ## Histórico de versões

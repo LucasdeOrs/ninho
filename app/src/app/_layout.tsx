@@ -12,6 +12,7 @@ import { useEffect, useMemo } from 'react';
 import { Fonts } from '@/constants/theme';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { useTheme } from '@/hooks/use-theme';
+import { isAppReady } from '@/utils/app-ready';
 
 // Segura a splash até a fonte carregar.
 SplashScreen.preventAutoHideAsync();
@@ -25,8 +26,7 @@ export default function RootLayout() {
     Nunito_700Bold,
     Nunito_800ExtraBold,
   });
-  // Se a fonte falhar, o app abre com a fonte do sistema em vez de ficar preso na splash.
-  const ready = hydrated && (fontsLoaded || !!fontError);
+  const ready = isAppReady({ hydrated, fontsLoaded, fontError });
 
   useEffect(() => {
     // Fundo da janela nativa (aparece atrás das telas e nas transições) no tema atual.
@@ -70,7 +70,7 @@ export default function RootLayout() {
           headerTitleStyle: { fontFamily: Fonts.bold },
           headerShadowVisible: false,
         }}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="index" options={{ title: 'Ninho', headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

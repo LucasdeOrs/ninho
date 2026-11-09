@@ -27,7 +27,8 @@ export type CardProps = CardBaseProps &
 
 /**
  * Cartão com a cor de superfície do tema. Se tiver `onPress`, é anunciado como botão e
- * tem área de toque de pelo menos 44 pt.
+ * tem área de toque de pelo menos 44 pt. Sem `onPress`, um `accessibilityLabel` faz o cartão ser
+ * lido como um bloco só, com esse rótulo no lugar do conteúdo.
  */
 export function Card({ onPress, style, children, accessibilityLabel, ...rest }: CardProps) {
   const { colors } = useTheme();
@@ -53,7 +54,13 @@ export function Card({ onPress, style, children, accessibilityLabel, ...rest }: 
   }
 
   return (
-    <View accessibilityLabel={accessibilityLabel} style={[styles.base, themed, style]} {...rest}>
+    <View
+      // Com rótulo, o cartão é lido como um bloco só (o VoiceOver ignora o rótulo de uma View
+      // que não é `accessible`). Sem rótulo, cada filho continua sendo lido separadamente.
+      accessible={!!accessibilityLabel}
+      accessibilityLabel={accessibilityLabel}
+      style={[styles.base, themed, style]}
+      {...rest}>
       {children}
     </View>
   );

@@ -32,7 +32,29 @@ describe('<Card />', () => {
     await render(<Card accessibilityLabel="Resumo" />);
 
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByLabelText('Resumo')).toBeTruthy();
+  });
+
+  test('without onPress, a label makes it a single accessible element', async () => {
+    await render(
+      <Card accessibilityLabel="Bolinha está feliz">
+        <Text>Bolinha</Text>
+        <Text>Feliz</Text>
+      </Card>,
+    );
+
+    // `accessible` is what makes VoiceOver read the label instead of each child.
+    expect(screen.getByLabelText('Bolinha está feliz')).toHaveProp('accessible', true);
+  });
+
+  test('without onPress or label, it is not an accessible element and children are read', async () => {
+    await render(
+      <Card testID="card">
+        <Text>Bolinha</Text>
+      </Card>,
+    );
+
+    expect(screen.getByTestId('card')).toHaveProp('accessible', false);
+    expect(screen.getByText('Bolinha')).toBeTruthy();
   });
 
   test('becomes a labelled button with a 44 pt touch area when it has onPress', async () => {

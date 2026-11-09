@@ -3,7 +3,7 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-09, estrutura inicial do repositório
+**Última atualização:** 2026-11-09, ticket #1 (lint, typecheck, testes, Prettier e CI)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
 **Versão em `master`:** nenhuma ainda (primeira será `v0.1.0`)
 
@@ -12,6 +12,9 @@
 - Documento de produto (visão, personas, mecânicas, monetização, MVP, arquitetura, ferramentas): [Ninho, Escopo do Produto](https://claude.ai/artifact/PY68BZ5HuuL5XSAfD7QTQx)
 - Projeto Expo (SDK 58, TypeScript, Expo Router) criado em `app/`, ainda com as telas de exemplo do template
 - Fluxo de trabalho, modelos de ticket e PR, e os agentes `dev`, `revisor` e `tester`
+- Verificação de qualidade em `app/`: `npm run lint` (ESLint do Expo), `npm run typecheck` (`tsc --noEmit`), `npm test` (Jest com `jest-expo` e React Native Testing Library), `npm run format` e `npm run format:check` (Prettier)
+- CI no GitHub Actions (`.github/workflows/ci.yml`) rodando lint, typecheck, format:check e testes em todo PR para `dev` e `master`
+- `package-lock.json` versionado; o tester usa `npm ci`
 
 ## Em andamento
 
@@ -21,7 +24,6 @@ Nenhum ticket em andamento.
 
 | # | Ticket | Tipo | Depende de |
 | --- | --- | --- | --- |
-| 1 | Qualidade: scripts `lint`, `typecheck` e `test` (Jest + Testing Library), Prettier e CI no GitHub Actions | chore | — |
 | 2 | Limpar o template, tema visual (cores, fonte Nunito) e estrutura de pastas | chore | 1 |
 | 3 | Criaturas próprias em SVG: 3 espécies, cores e expressões por humor | feat | 2 |
 | 4 | Regras do jogo em TypeScript puro: necessidades, queda com o tempo, humor, sequência de dias | feat | 1 |
@@ -35,7 +37,7 @@ Nenhum ticket em andamento.
 | 12 | Evolução em 3 fases | feat | 10 |
 | 13 | Card de marco para os stories | feat | 12 |
 
-Os números da coluna `#` são a ordem, não o número do ticket no GitHub.
+Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). O #1 (qualidade e CI) já foi entregue.
 
 ## Fluxos principais já entregues (para regressão do tester)
 
@@ -53,6 +55,9 @@ Nenhum ainda.
 | 2026-11-09 | Publicação nas lojas decidida só ao fim do desenvolvimento |
 | 2026-11-09 | Fluxo: ticket → branch a partir de `dev` → PR → revisor → merge em `dev` → tester → `master` |
 | 2026-11-09 | Monorepo: app em `app/`, backend futuro em `functions/`, documentação em `docs/` |
+| 2026-11-09 | Prettier cuida da formatação (aspas simples, vírgula final, 100 colunas); o ESLint só desliga as regras que conflitam com ele (`eslint-config-prettier`) |
+| 2026-11-09 | Testes em pastas `__tests__` ao lado do código, com nome `*-test.ts(x)`, nunca dentro de `src/app/` |
+| 2026-11-09 | CI no GitHub Actions com Node 24 |
 
 ## Perguntas em aberto
 

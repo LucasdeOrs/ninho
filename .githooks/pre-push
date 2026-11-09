@@ -1,0 +1,19 @@
+#!/bin/sh
+# Bloqueia push direto para master e dev. Essas branches só recebem código por PR.
+# Exceção consciente (ex.: configuração inicial do repositório):
+#   NINHO_ALLOW_PROTECTED_PUSH=1 git push ...
+
+if [ "$NINHO_ALLOW_PROTECTED_PUSH" = "1" ]; then
+  exit 0
+fi
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/master|refs/heads/dev)
+      echo "Push direto para '${remote_ref#refs/heads/}' bloqueado. Abra um PR (ver docs/WORKFLOW.md)." >&2
+      exit 1
+      ;;
+  esac
+done
+
+exit 0

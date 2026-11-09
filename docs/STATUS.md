@@ -3,9 +3,9 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-09, ticket #1 (lint, typecheck, testes, Prettier e CI)
+**Última atualização:** 2026-11-09, release `v0.1.0` (ticket #1)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
-**Versão em `master`:** nenhuma ainda (primeira será `v0.1.0`)
+**Versão em `master`:** `v0.1.0`
 
 ## O que já existe
 
@@ -68,7 +68,7 @@ Nenhum ainda.
 
 | Versão | Data | Conteúdo |
 | --- | --- | --- |
-| — | — | Nenhuma versão publicada ainda |
+| `v0.1.0` | 2026-11-09 | Base do projeto: Expo SDK 58 com o template de exemplo, lint, typecheck, Prettier, Jest e CI no GitHub Actions (#1) |
 
 ## Como rodar
 

@@ -3,14 +3,19 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-09, release `v0.1.0` (ticket #1)
+**Última atualização:** 2026-11-09, ticket #2 (tema visual), aguardando release
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
 **Versão em `master`:** `v0.1.0`
 
 ## O que já existe
 
 - Documento de produto (visão, personas, mecânicas, monetização, MVP, arquitetura, ferramentas): [Ninho, Escopo do Produto](https://claude.ai/artifact/PY68BZ5HuuL5XSAfD7QTQx)
-- Projeto Expo (SDK 58, TypeScript, Expo Router) criado em `app/`, ainda com as telas de exemplo do template
+- Projeto Expo (SDK 58, TypeScript, Expo Router) em `app/`, sem nada do template de exemplo: nome "Ninho", `slug` e `scheme` `ninho`
+- Navegação em pilha (Stack do Expo Router), sem abas, com uma tela inicial provisória "Ninho"
+- Tema visual em `app/src/constants/theme.ts`: paleta pastel quente (rosa-pêssego principal, lilás de apoio, verde-menta para estados positivos), fundo creme no claro e roxo quente no escuro, todos os pares de texto com contraste AA conferido em teste
+- Fonte Nunito (regular, semibold, bold, extrabold) via `@expo-google-fonts/nunito`, com a splash segurando até carregar
+- Fundo da splash (claro e escuro, vale a partir do próximo build nativo) e da primeira pintura na web no tema do aparelho, sem "flash claro" no tema escuro
+- Componentes base `AppText`, `Button` e `Card`, com rótulo de acessibilidade e área de toque de 44 pt
 - Fluxo de trabalho, modelos de ticket e PR, e os agentes `dev`, `revisor` e `tester`
 - Verificação de qualidade em `app/`: `npm run lint` (ESLint do Expo), `npm run typecheck` (`tsc --noEmit`), `npm test` (Jest com `jest-expo` e React Native Testing Library), `npm run format` e `npm run format:check` (Prettier)
 - CI no GitHub Actions (`.github/workflows/ci.yml`) rodando lint, typecheck, format:check e testes em todo PR para `dev` e `master`
@@ -24,7 +29,6 @@ Nenhum ticket em andamento.
 
 | # | Ticket | Tipo | Depende de |
 | --- | --- | --- | --- |
-| 2 | Limpar o template, tema visual (cores, fonte Nunito) e estrutura de pastas | chore | 1 |
 | 3 | Criaturas próprias em SVG: 3 espécies, cores e expressões por humor | feat | 2 |
 | 4 | Regras do jogo em TypeScript puro: necessidades, queda com o tempo, humor, sequência de dias | feat | 1 |
 | 5 | Onboarding local: nomes do casal, escolher criatura, cor e nome do filhote | feat | 3, 4 |
@@ -37,11 +41,12 @@ Nenhum ticket em andamento.
 | 12 | Evolução em 3 fases | feat | 10 |
 | 13 | Card de marco para os stories | feat | 12 |
 
-Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). O #1 (qualidade e CI) já foi entregue.
+Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). O #1 (qualidade e CI) já foi entregue e o #2 (tema visual) está em `dev`.
 
 ## Fluxos principais já entregues (para regressão do tester)
 
-Nenhum ainda.
+1. Abrir o app (web em 375 px e celular): splash até a fonte carregar, depois a tela inicial "Ninho" com a fonte Nunito.
+2. Tema claro e escuro: a tela segue o tema do aparelho, sem flash de cor clara no escuro e sem rolagem horizontal.
 
 ## Decisões tomadas
 
@@ -58,6 +63,10 @@ Nenhum ainda.
 | 2026-11-09 | Prettier cuida da formatação (aspas simples, vírgula final, 100 colunas); o ESLint só desliga as regras que conflitam com ele (`eslint-config-prettier`) |
 | 2026-11-09 | Testes em pastas `__tests__` ao lado do código, com nome `*-test.ts(x)`, nunca dentro de `src/app/` |
 | 2026-11-09 | CI no GitHub Actions com Node 24 |
+| 2026-11-09 | Identidade visual: fofa e acolhedora sem infantilizar, pastéis quentes, fonte Nunito; tema escuro roxo quente, nunca preto puro |
+| 2026-11-09 | Todo texto com contraste WCAG AA (4.5:1); toques com pelo menos 44 pt |
+| 2026-11-09 | `app/LICENSE` (MIT do template) removido: o projeto é privado e proprietário |
+| 2026-11-09 | Na web, o app só renderiza depois da hidratação (`useHydrated`), e o fundo da página vem do CSS por `prefers-color-scheme` |
 
 ## Perguntas em aberto
 

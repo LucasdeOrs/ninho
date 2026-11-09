@@ -13,12 +13,23 @@ Documento de produto completo: https://claude.ai/artifact/PY68BZ5HuuL5XSAfD7QTQx
 ## Estrutura
 
 ```
-app/        App React Native + Expo (TypeScript, Expo Router). Telas em app/src/app/
-docs/       STATUS.md e WORKFLOW.md
-.claude/    Agentes dev, revisor e tester
-.github/    Modelos de ticket e PR
-.githooks/  Hook que bloqueia push direto em master e dev
+app/                    App React Native + Expo (TypeScript, Expo Router)
+  assets/images/        Ícone, splash e favicon (provisórios)
+  src/app/              Telas: cada arquivo é uma rota. _layout.tsx: Stack, fonte e tema. +html.tsx: HTML da web
+  src/components/       Componentes reutilizáveis (AppText, Button, Card)
+  src/constants/        Tema: cores claro/escuro, fonte Nunito, tipografia, espaçamentos (theme.ts)
+  src/hooks/            Hooks (useTheme, useHydrated)
+  src/utils/            Funções puras, sem React (ex.: contraste de cores)
+  src/test-utils/       Ajudantes usados só nos testes
+  src/**/__tests__/     Testes ao lado do código (*-test.ts ou *-test.tsx)
+docs/                   STATUS.md e WORKFLOW.md
+.claude/                Agentes dev, revisor e tester
+.github/                Modelos de ticket e PR, CI
+.githooks/              Hook que bloqueia push direto em master e dev
 ```
+
+Telas usam os componentes base e o hook `useTheme`: nada de cor ou fonte fixa no código da tela.
+As cores, os pares de contraste e as regras de uso estão documentados em `app/src/constants/theme.ts`.
 
 ## Papel da sessão principal: coordenador
 

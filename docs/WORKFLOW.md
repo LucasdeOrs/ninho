@@ -165,12 +165,17 @@ O revisor marca cada item no comentário de veredito.
 Rodar dentro de `app/`:
 
 ```bash
-npm run lint
-npm run typecheck
-npm test
+npm run lint          # ESLint do Expo (eslint-config-expo + eslint-config-prettier)
+npm run typecheck     # tsc --noEmit
+npm run format:check  # Prettier; para corrigir, npm run format
+npm test              # Jest (jest-expo) com React Native Testing Library
 ```
 
-Enquanto algum desses scripts não existir, o ticket que o cria tem prioridade.
+O GitHub Actions (`.github/workflows/ci.yml`) roda esses mesmos quatro comandos em todo PR para `dev` e `master`.
+Um PR só vai para merge com o CI verde.
+
+Testes ficam ao lado do código, em pastas `__tests__`, com nome terminando em `-test.ts` ou `-test.tsx`.
+Nunca dentro de `src/app/`, porque todo arquivo ali vira uma rota.
 
 ## 7. Bateria completa do tester
 
@@ -180,10 +185,11 @@ Rodar dentro de `app/`, a partir de `dev` atualizada:
 2. Diagnóstico do Expo: `npx expo-doctor`
 3. Lint: `npm run lint`
 4. Typecheck: `npm run typecheck`
-5. Testes com cobertura: `npm test -- --coverage`
-6. Build de exportação: `npx expo export --platform web` (garante que o app compila)
-7. Teste manual guiado pelo navegador: subir `npx expo start --web` e percorrer os fluxos dos critérios de aceite de cada ticket incluído
-8. Regressão: percorrer os fluxos principais já entregues, listados em `docs/STATUS.md`
+5. Formatação: `npm run format:check`
+6. Testes com cobertura: `npm test -- --coverage`
+7. Build de exportação: `npx expo export --platform web` (garante que o app compila)
+8. Teste manual guiado pelo navegador: subir `npx expo start --web` e percorrer os fluxos dos critérios de aceite de cada ticket incluído
+9. Regressão: percorrer os fluxos principais já entregues, listados em `docs/STATUS.md`
 
 O relatório lista cada etapa com resultado (passou ou falhou), a cobertura de testes e qualquer observação.
 

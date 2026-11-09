@@ -19,7 +19,8 @@ app/                    App React Native + Expo (TypeScript, Expo Router)
   src/components/       Componentes reutilizáveis (AppText, Button, Card)
   src/constants/        Tema: cores claro/escuro, fonte Nunito, tipografia, espaçamentos (theme.ts)
   src/hooks/            Hooks (useTheme, useHydrated)
-  src/utils/            Funções puras, sem React (ex.: contraste de cores)
+  src/utils/            Funções puras, sem React (ex.: contraste de cores, quando o app está pronto)
+  src/types/            Declarações de tipos (expo.d.ts mantém o typecheck funcionando no CI)
   src/test-utils/       Ajudantes usados só nos testes
   src/**/__tests__/     Testes ao lado do código (*-test.ts ou *-test.tsx)
 docs/                   STATUS.md e WORKFLOW.md

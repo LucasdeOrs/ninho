@@ -10,12 +10,12 @@ import {
 import { NEEDS, type Mood, type Need, type Needs } from './types';
 
 /** Humor que cada necessidade crítica mostra. Diversão baixa deixa o filhote triste. */
-export const NEED_MOOD: Readonly<Record<Need, Mood>> = {
+export const NEED_MOOD: Readonly<Record<Need, Mood>> = Object.freeze({
   hunger: 'hungry',
   hygiene: 'dirty',
   energy: 'sleepy',
   fun: 'sad',
-};
+});
 
 export type MoodContext = {
   asleep: boolean;
@@ -36,11 +36,15 @@ export function averageNeed(needs: Needs): number {
  * 4. média alta e nenhuma necessidade baixa → feliz (limiares mais fáceis com o bônus do casal);
  * 5. senão → tranquilo.
  *
+ * Bônus do casal: nenhum "triste" aparece (nem o da média baixa, nem o da diversão baixa);
+ * a ordem continua e termina em "tranquilo" se nada mais se aplicar. Fome, sono e sujeira
+ * continuam aparecendo.
+ *
  * Nunca há estado pior que "triste": o filhote não morre.
  */
 export function deriveMood(needs: Needs, { asleep, coupleBonus }: MoodContext): Mood {
   const average = averageNeed(needs);
-  if (average < SAD_AVERAGE_BELOW) {
+  if (average < SAD_AVERAGE_BELOW && !coupleBonus) {
     return 'sad';
   }
 
@@ -55,7 +59,8 @@ export function deriveMood(needs: Needs, { asleep, coupleBonus }: MoodContext): 
     }
   }
   if (critical !== null) {
-    return NEED_MOOD[critical];
+    const mood = NEED_MOOD[critical];
+    return mood === 'sad' && coupleBonus ? 'normal' : mood;
   }
 
   const happyAverage = coupleBonus ? COUPLE_HAPPY_AVERAGE_AT_LEAST : HAPPY_AVERAGE_AT_LEAST;

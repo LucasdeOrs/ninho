@@ -70,6 +70,11 @@ export type PetState = {
 
 /** O que a interface mostra num instante. */
 export type PetView = {
+  /**
+   * Necessidades exatas (fracionárias, como 24,99). Para mostrar na tela, arredonde para
+   * baixo com `toDisplayNeed` (`Math.floor`): assim o número bate com os limites do humor
+   * ("abaixo de 25" é crítico, e 24,99 aparece como 24).
+   */
   needs: Needs;
   mood: Mood;
   asleep: boolean;

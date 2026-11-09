@@ -10,7 +10,7 @@ import type { DayRecord, GameDay, PartnerId, StreakState } from './types';
  * ainda, a sequência não zera por causa dele.
  */
 
-export const EMPTY_STREAK: StreakState = { count: 0, current: null };
+export const EMPTY_STREAK: Readonly<StreakState> = Object.freeze({ count: 0, current: null });
 
 function bothCared(record: DayRecord): boolean {
   return record.caredBy.length >= 2;

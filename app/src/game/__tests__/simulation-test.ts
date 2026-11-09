@@ -27,6 +27,7 @@ const NOBODY_DAY: Session[] = [];
 
 const CHECKS = [
   { hour: 7, minute: 30 },
+  { hour: 8, minute: 5 },
   { hour: 13, minute: 0 },
   { hour: 18, minute: 30 },
   { hour: 23, minute: 59 },
@@ -112,11 +113,18 @@ describe('3-day simulation', () => {
 
   test('a day without anyone: sad and streak reset, then recovers', () => {
     const rows = simulate([TYPICAL_DAY, NOBODY_DAY, TYPICAL_DAY]);
-    const day2 = rows.slice(4, 8);
-    const day3 = rows.slice(8);
+    const perDay = CHECKS.length;
+    const day2 = rows.slice(perDay, 2 * perDay);
+    const day3 = rows.slice(2 * perDay);
 
     expect(day2.at(-1)?.view.mood).toBe('sad');
     expect(day3[0].view.streak).toBe(0);
+    // A rodada da manhã (só a Ana, às 08:00) já tira o filhote do triste.
+    expect(day3[0].view.mood).toBe('sad');
+    expect(day3[1].view.mood).not.toBe('sad');
+    for (const { view } of day3.slice(1)) {
+      expect(view.mood).not.toBe('sad');
+    }
     expect(day3.at(-1)?.view.streak).toBe(1);
     expect(day3.at(-1)?.view.mood).not.toBe('sad');
     expect(toTable(rows)).toMatchSnapshot();

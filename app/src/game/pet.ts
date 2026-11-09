@@ -1,8 +1,11 @@
 import {
   CARE_GAIN,
   CARE_NEED,
+  CARE_RESCUE_FLOOR,
+  CRITICAL_NEED_BELOW,
   INITIAL_NEEDS,
   PLAY_ENERGY_COST,
+  PLAY_ENERGY_FLOOR,
   REPEAT_MULTIPLIERS,
   REPEAT_WINDOW_MINUTES,
 } from './config';
@@ -41,24 +44,34 @@ function applyEffect(state: PetState, kind: CareKind, at: Timestamp): PetState {
   const asleep = state.sleepingUntil !== null;
 
   if (kind === 'sleep') {
-    if (asleep) {
-      // Já está dormindo: nada muda (mas o cuidado conta para o dia).
-      return state;
-    }
-    return { ...state, sleepingUntil: sleepEnd(state.needs.energy, at) };
+    // Pôr para dormir: sono de até `SLEEP_MAX_HOURS`. Se já está dormindo, só estende (um
+    // cochilo vira o sono inteiro); nunca encurta. Conta como cuidado do dia de todo jeito.
+    const end = sleepEnd(state.needs.energy, at);
+    const sleepingUntil =
+      asleep && (end === null || state.sleepingUntil! >= end) ? state.sleepingUntil : end;
+    return { ...state, sleepingUntil };
+  }
+
+  const { multiplier, chain } = nextRepeat(state.repeats[kind], at);
+  const repeats = { ...state.repeats, [kind]: chain };
+  if (multiplier === 0) {
+    // Repetição que não rende nada: não muda o filhote (nem o acorda), só conta a série.
+    return { ...state, repeats };
   }
 
   // Alimentar, dar banho ou brincar acorda o filhote.
-  const { multiplier, chain } = nextRepeat(state.repeats[kind], at);
   const need = CARE_NEED[kind];
-  const needs = {
-    ...state.needs,
-    [need]: clampNeed(state.needs[need] + CARE_GAIN[kind] * multiplier),
-  };
-  if (kind === 'play') {
-    needs.energy = clampNeed(needs.energy - PLAY_ENERGY_COST);
+  const current = state.needs[need];
+  let value = current + CARE_GAIN[kind] * multiplier;
+  if (current < CRITICAL_NEED_BELOW) {
+    value = Math.max(value, CARE_RESCUE_FLOOR);
   }
-  return { ...state, needs, sleepingUntil: null, repeats: { ...state.repeats, [kind]: chain } };
+  const needs = { ...state.needs, [need]: clampNeed(value) };
+
+  if (kind === 'play' && needs.energy > PLAY_ENERGY_FLOOR) {
+    needs.energy = Math.max(PLAY_ENERGY_FLOOR, needs.energy - PLAY_ENERGY_COST * multiplier);
+  }
+  return { ...state, needs, sleepingUntil: null, repeats };
 }
 
 /**

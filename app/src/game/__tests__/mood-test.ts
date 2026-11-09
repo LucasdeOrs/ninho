@@ -100,8 +100,20 @@ describe('deriveMood', () => {
     );
   });
 
-  test('the couple bonus does not hide a need or sadness', () => {
+  test('the couple bonus turns sad into calm', () => {
+    // Média baixa sem necessidade crítica.
+    expect(deriveMood(needs(30, 30, 30, 30), AWAKE)).toBe('sad');
+    expect(deriveMood(needs(30, 30, 30, 30), BONUS)).toBe('normal');
+    // Diversão crítica (que mostra "triste").
+    expect(deriveMood(needs(90, 90, 10, 90), AWAKE)).toBe('sad');
+    expect(deriveMood(needs(90, 90, 10, 90), BONUS)).toBe('normal');
+  });
+
+  test('the couple bonus does not hide hunger, sleep or dirt', () => {
     expect(deriveMood(needs(10, 100, 100, 100), BONUS)).toBe('hungry');
-    expect(deriveMood(needs(0, 0, 0, 0), BONUS)).toBe('sad');
+    expect(deriveMood(needs(100, 100, 100, 10), BONUS)).toBe('sleepy');
+    expect(deriveMood(needs(100, 10, 100, 100), BONUS)).toBe('dirty');
+    expect(deriveMood(needs(0, 0, 0, 0), BONUS)).toBe('hungry');
+    expect(deriveMood(needs(0, 0, 0, 0), { asleep: true, coupleBonus: true })).toBe('sleepy');
   });
 });

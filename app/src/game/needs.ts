@@ -1,5 +1,6 @@
 import {
   AWAKE_DECAY_PER_HOUR,
+  NAP_MAX_HOURS,
   NEED_MAX,
   NEED_MIN,
   SLEEP_DECAY_MULTIPLIER,
@@ -11,6 +12,14 @@ import { NEEDS, type Needs, type PetState, type Timestamp } from './types';
 
 export function clampNeed(value: number): number {
   return Math.min(NEED_MAX, Math.max(NEED_MIN, value));
+}
+
+/**
+ * Valor de uma necessidade para mostrar na tela: arredondado para baixo, coerente com os
+ * limites do humor (que usam o valor exato com "abaixo de").
+ */
+export function toDisplayNeed(value: number): number {
+  return Math.floor(value);
 }
 
 /** Aplica `hours` de tempo acordado ou dormindo. Com limite em 0 e 100, aplicar em partes dá o mesmo resultado. */
@@ -29,11 +38,15 @@ function passTime(needs: Needs, hours: number, asleep: boolean): Needs {
 }
 
 /**
- * Quando o filhote dormiria até ficar com a energia cheia, começando em `at`.
- * `null` se a energia já está cheia.
+ * Quando termina um sono que começa em `at`: ao encher a energia ou ao fim de `maxHours`,
+ * o que vier primeiro. `null` se a energia já está cheia.
  */
-export function sleepEnd(energy: number, at: Timestamp): Timestamp | null {
-  const hours = Math.min(SLEEP_MAX_HOURS, (NEED_MAX - energy) / SLEEP_ENERGY_PER_HOUR);
+export function sleepEnd(
+  energy: number,
+  at: Timestamp,
+  maxHours: number = SLEEP_MAX_HOURS,
+): Timestamp | null {
+  const hours = Math.min(maxHours, (NEED_MAX - energy) / SLEEP_ENERGY_PER_HOUR);
   return hours > 0 ? at + hours * HOUR_MS : null;
 }
 
@@ -41,8 +54,8 @@ export function sleepEnd(energy: number, at: Timestamp): Timestamp | null {
  * Avança o estado até `to` (que precisa ser ≥ `updatedAt`):
  * - acordado, as necessidades caem;
  * - dormindo, a energia sobe e o resto cai mais devagar, até o fim do sono;
- * - se a energia chega a 0 acordado, o filhote cochila sozinho (como se alguém o pusesse
- *   para dormir). Assim, mesmo sem ninguém por perto, ele nunca fica sem energia para sempre.
+ * - se a energia chega a 0 acordado, o filhote cochila sozinho, por no máximo
+ *   `NAP_MAX_HOURS`. Assim, mesmo sem ninguém por perto, ele nunca fica sem energia para sempre.
  *
  * Os momentos em que ele dorme e acorda são calculados exatamente, então avançar de uma vez
  * ou em partes dá o mesmo resultado.
@@ -62,7 +75,7 @@ export function advanceTo(state: PetState, to: Timestamp): PetState {
       }
     } else if (needs.energy <= NEED_MIN) {
       // Sem energia: cochila sozinho agora.
-      sleepingUntil = sleepEnd(needs.energy, at);
+      sleepingUntil = sleepEnd(needs.energy, at, NAP_MAX_HOURS);
     } else {
       const untilTired = at + (needs.energy / AWAKE_DECAY_PER_HOUR.energy) * HOUR_MS;
       const end = Math.min(to, untilTired);
@@ -74,9 +87,10 @@ export function advanceTo(state: PetState, to: Timestamp): PetState {
     }
   }
 
-  // Chegou em `to` sem energia e acordado (por exemplo, depois de brincar): dorme a partir daqui.
+  // Chegou em `to` sem energia e acordado (por exemplo, acordado por um cuidado no meio de um
+  // cochilo, ainda sem energia): volta a cochilar a partir daqui.
   if (sleepingUntil === null && needs.energy <= NEED_MIN) {
-    sleepingUntil = sleepEnd(needs.energy, to);
+    sleepingUntil = sleepEnd(needs.energy, to, NAP_MAX_HOURS);
   }
 
   return { ...state, needs, sleepingUntil, updatedAt: to };

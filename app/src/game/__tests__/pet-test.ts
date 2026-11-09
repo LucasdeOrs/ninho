@@ -1,14 +1,19 @@
 import {
   AWAKE_DECAY_PER_HOUR,
   CARE_GAIN,
+  CARE_RESCUE_FLOOR,
+  CRITICAL_NEED_BELOW,
   INITIAL_NEEDS,
   MAX_CLOCK_SKEW_MINUTES,
+  NAP_MAX_HOURS,
   PLAY_ENERGY_COST,
+  PLAY_ENERGY_FLOOR,
   REPEAT_MULTIPLIERS,
   REPEAT_WINDOW_MINUTES,
   SLEEP_ENERGY_PER_HOUR,
   SLEEP_MAX_HOURS,
 } from '../config';
+import { advanceTo } from '../needs';
 import { applyCare, createPet, viewPet } from '../pet';
 import { DAY_MS, GameInputError, HOUR_MS, MINUTE_MS } from '../time';
 import type { CareKind, PetState } from '../types';
@@ -56,13 +61,63 @@ describe('applyCare: effects', () => {
     expect(pet.needs.hunger).toBe(100);
   });
 
-  test('playing costs a little energy, never below 0', () => {
-    expect(applyCare(petWith(needs(50, 50, 50, 50)), care('play', 'ana', T), T).needs.energy).toBe(
-      50 - PLAY_ENERGY_COST,
-    );
-    expect(applyCare(petWith(needs(50, 50, 50, 2)), care('play', 'ana', T), T).needs.energy).toBe(
-      0,
-    );
+  test('playing costs a little energy, but never below the play floor', () => {
+    const play = (energy: number) =>
+      applyCare(petWith(needs(50, 50, 50, energy)), care('play', 'ana', T), T).needs.energy;
+
+    expect(play(50)).toBe(50 - PLAY_ENERGY_COST);
+    expect(play(PLAY_ENERGY_FLOOR + 1)).toBe(PLAY_ENERGY_FLOOR);
+    expect(play(PLAY_ENERGY_FLOOR)).toBe(PLAY_ENERGY_FLOOR);
+    expect(play(2)).toBe(2);
+  });
+
+  test('playing never makes it nap: the nap only comes from time passing', () => {
+    let pet = petWith(needs(50, 50, 0, PLAY_ENERGY_FLOOR + 2));
+    for (let i = 0; i < 6; i++) {
+      const at = T + i * MINUTE_MS;
+      pet = applyCare(pet, care('play', 'ana', at), at);
+    }
+
+    expect(pet.needs.energy).toBeGreaterThan(0);
+    expect(viewPet(pet, T + 6 * MINUTE_MS).asleep).toBe(false);
+  });
+
+  test('a very low need is rescued to at least the rescue floor', () => {
+    for (const [kind, need] of [
+      ['feed', 'hunger'],
+      ['bathe', 'hygiene'],
+      ['play', 'fun'],
+    ] as const) {
+      const low = needs(50, 50, 50, 50);
+      low[need] = 0;
+      expect(applyCare(petWith(low), care(kind, 'ana', T), T).needs[need]).toBe(CARE_RESCUE_FLOOR);
+
+      // Logo abaixo do limite crítico, o ganho normal já passa do socorro.
+      low[need] = CRITICAL_NEED_BELOW - 1;
+      expect(applyCare(petWith(low), care(kind, 'ana', T), T).needs[need]).toBe(
+        CRITICAL_NEED_BELOW - 1 + CARE_GAIN[kind],
+      );
+
+      // No limite crítico não há socorro: só o ganho normal.
+      low[need] = CRITICAL_NEED_BELOW;
+      expect(applyCare(petWith(low), care(kind, 'ana', T), T).needs[need]).toBe(
+        CRITICAL_NEED_BELOW + CARE_GAIN[kind],
+      );
+    }
+  });
+
+  test('one full round by one person takes it out of sadness right away', () => {
+    let pet = petWith(needs(0, 0, 0, 0));
+    expect(viewPet(pet, T).mood).toBe('sad');
+
+    for (const [i, kind] of (['feed', 'bathe', 'play'] as const).entries()) {
+      const at = T + i * MINUTE_MS;
+      pet = applyCare(pet, care(kind, 'ana', at), at);
+    }
+
+    const view = viewPet(pet, T + 3 * MINUTE_MS);
+    expect(view.bothCaredToday).toBe(false);
+    expect(view.mood).not.toBe('sad');
   });
 
   test('applies the time passed since the last update before the care', () => {
@@ -88,7 +143,8 @@ describe('applyCare: effects', () => {
 
 describe('applyCare: repetition limit', () => {
   function feedAt(minutes: number[]): number[] {
-    let pet = petWith(needs(0, 50, 50, 50));
+    // Começa no limite crítico, para medir só o ganho normal (sem o socorro).
+    let pet = petWith(needs(CRITICAL_NEED_BELOW, 50, 50, 50));
     const gains: number[] = [];
     for (const m of minutes) {
       const at = T + m * MINUTE_MS;
@@ -107,16 +163,47 @@ describe('applyCare: repetition limit', () => {
 
   test('gives full value again once the window since the first of the series is over', () => {
     const full = CARE_GAIN.feed;
-    expect(feedAt([0, 10, REPEAT_WINDOW_MINUTES])).toEqual([full, full / 2, full]);
+    expect(feedAt([0, REPEAT_WINDOW_MINUTES])).toEqual([full, full]);
     expect(feedAt([0, REPEAT_WINDOW_MINUTES - 1])).toEqual([full, full / 2]);
   });
 
   test('each care has its own series', () => {
-    let pet = petWith(needs(0, 0, 50, 50));
+    let pet = petWith(needs(30, 30, 50, 50));
     pet = applyCare(pet, care('feed', 'ana', T), T);
     pet = applyCare(pet, care('bathe', 'ana', T), T);
 
-    expect(pet.needs).toMatchObject({ hunger: CARE_GAIN.feed, hygiene: CARE_GAIN.bathe });
+    expect(pet.needs).toMatchObject({ hunger: 30 + CARE_GAIN.feed, hygiene: 30 + CARE_GAIN.bathe });
+  });
+
+  test('a repetition worth 0% changes nothing: no energy cost, no waking up', () => {
+    let pet = petWith(needs(50, 50, 30, 60));
+    for (let i = 0; i < 3; i++) {
+      pet = applyCare(pet, care('play', 'ana', T), T);
+    }
+    pet = applyCare(pet, care('sleep', 'bia', T), T);
+    const before = pet;
+
+    const after = applyCare(before, care('play', 'ana', T), T);
+
+    expect(after.needs).toEqual(before.needs);
+    expect(after.sleepingUntil).toBe(before.sleepingUntil);
+    expect(after.repeats.play?.count).toBe(4);
+  });
+
+  test('the energy cost of playing follows the repetition yield', () => {
+    let pet = petWith(needs(50, 50, 0, 80));
+    const energies: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      pet = applyCare(pet, care('play', 'ana', T), T);
+      energies.push(pet.needs.energy);
+    }
+
+    expect(energies).toEqual([
+      80 - PLAY_ENERGY_COST,
+      80 - PLAY_ENERGY_COST * 1.5,
+      80 - PLAY_ENERGY_COST * 1.75,
+      80 - PLAY_ENERGY_COST * 1.75,
+    ]);
   });
 });
 
@@ -141,6 +228,16 @@ describe('applyCare: sleep', () => {
     const pet = applyCare(petWith(needs(80, 80, 80, 100)), care('sleep', 'ana', T), T);
 
     expect(pet.sleepingUntil).toBeNull();
+  });
+
+  test('putting a napping pet to sleep turns the nap into a full sleep', () => {
+    const napping = advanceTo(petWith(needs(80, 80, 80, 0)), T);
+    expect(napping.sleepingUntil).toBe(T + NAP_MAX_HOURS * HOUR_MS);
+
+    const sleeping = applyCare(napping, care('sleep', 'ana', T + HOUR_MS), T + HOUR_MS);
+    expect(sleeping.sleepingUntil).toBe(
+      T + HOUR_MS + ((100 - SLEEP_ENERGY_PER_HOUR) / SLEEP_ENERGY_PER_HOUR) * HOUR_MS,
+    );
   });
 
   test('putting to sleep while asleep changes nothing but counts as care', () => {
@@ -240,7 +337,7 @@ describe('the pet never dies', () => {
     expect(abandoned.mood).toBe('sad');
 
     const fed = applyCare(createPet(T), care('feed', 'ana', later), later);
-    expect(fed.needs.hunger).toBe(CARE_GAIN.feed);
+    expect(fed.needs.hunger).toBe(CARE_RESCUE_FLOOR);
     expect(viewPet(fed, later).mood).toBe('sad');
   });
 

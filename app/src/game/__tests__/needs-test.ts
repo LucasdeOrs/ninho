@@ -5,8 +5,9 @@ import {
   SLEEP_DECAY_MULTIPLIER,
   SLEEP_ENERGY_PER_HOUR,
   SLEEP_MAX_HOURS,
+  NAP_MAX_HOURS,
 } from '../config';
-import { advanceTo, clampNeed, sleepEnd } from '../needs';
+import { advanceTo, clampNeed, sleepEnd, toDisplayNeed } from '../needs';
 import { createPet } from '../pet';
 import { DAY_MS, HOUR_MS } from '../time';
 import { NEEDS, type PetState } from '../types';
@@ -31,6 +32,15 @@ describe('clampNeed', () => {
     expect(clampNeed(42.5)).toBe(42.5);
     expect(clampNeed(100)).toBe(100);
     expect(clampNeed(130)).toBe(NEED_MAX);
+  });
+});
+
+describe('toDisplayNeed', () => {
+  test('rounds down, so the screen never shows a need above the mood limits', () => {
+    expect(toDisplayNeed(24.99)).toBe(24);
+    expect(toDisplayNeed(25)).toBe(25);
+    expect(toDisplayNeed(0)).toBe(0);
+    expect(toDisplayNeed(100)).toBe(100);
   });
 });
 
@@ -124,22 +134,23 @@ describe('advanceTo (naps on its own)', () => {
 
     const atZero = advanceTo(pet, tired);
     expect(atZero.needs.energy).toBe(0);
-    expect(atZero.sleepingUntil).toBe(tired + SLEEP_MAX_HOURS * HOUR_MS);
+    expect(atZero.sleepingUntil).toBe(tired + NAP_MAX_HOURS * HOUR_MS);
   });
 
-  test('recovers energy during the nap and wakes up full', () => {
+  test('a nap is short: it recovers energy for at most the nap length, then wakes up', () => {
     const pet = petWith(needs(90, 90, 90, 6));
     const tired = START + (6 / rate) * HOUR_MS;
-    const awake = advanceTo(pet, tired + SLEEP_MAX_HOURS * HOUR_MS);
+    const awake = advanceTo(pet, tired + NAP_MAX_HOURS * HOUR_MS);
 
-    expect(awake.needs.energy).toBeCloseTo(100, 9);
+    expect(NAP_MAX_HOURS).toBeLessThan(SLEEP_MAX_HOURS);
+    expect(awake.needs.energy).toBeCloseTo(NAP_MAX_HOURS * SLEEP_ENERGY_PER_HOUR, 9);
     expect(awake.sleepingUntil).toBeNull();
   });
 
-  test('a pet left with no energy (after playing) falls asleep right away', () => {
+  test('a pet awake with no energy (woken from a nap) naps again right away', () => {
     const pet = petWith(needs(90, 90, 90, 0));
 
-    expect(advanceTo(pet, START).sleepingUntil).toBe(START + SLEEP_MAX_HOURS * HOUR_MS);
+    expect(advanceTo(pet, START).sleepingUntil).toBe(START + NAP_MAX_HOURS * HOUR_MS);
     expect(advanceTo(pet, START + HOUR_MS).needs.energy).toBe(SLEEP_ENERGY_PER_HOUR);
   });
 
@@ -159,6 +170,7 @@ describe('advanceTo (naps on its own)', () => {
 describe('sleepEnd', () => {
   test('sleeps until full energy, at most the maximum, and not at all when full', () => {
     expect(sleepEnd(0, START)).toBe(START + SLEEP_MAX_HOURS * HOUR_MS);
+    expect(sleepEnd(0, START, NAP_MAX_HOURS)).toBe(START + NAP_MAX_HOURS * HOUR_MS);
     expect(sleepEnd(75, START)).toBe(START + (25 / SLEEP_ENERGY_PER_HOUR) * HOUR_MS);
     expect(sleepEnd(100, START)).toBeNull();
   });

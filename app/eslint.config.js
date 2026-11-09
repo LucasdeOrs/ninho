@@ -12,8 +12,10 @@ module.exports = defineConfig([
   },
   {
     // As regras do jogo serão reaproveitadas nas Cloud Functions: nada de React, React Native,
-    // Expo nem do resto do app (alias `@/`). Dentro de src/game/, só imports relativos.
-    files: ['src/game/**/*.ts'],
+    // Expo nem do resto do app, seja pelo alias `@/` ou por caminho relativo que sai da pasta
+    // (`../`). Dentro de src/game/ só valem imports da própria pasta (`./`).
+    // A regra é conferida em src/__tests__/game-isolation-test.ts.
+    files: ['src/game/**/*.{ts,tsx}'],
     ignores: ['src/game/**/__tests__/**'],
     rules: {
       'no-restricted-imports': [
@@ -21,7 +23,18 @@ module.exports = defineConfig([
         {
           patterns: [
             {
-              group: ['react', 'react-*', 'react/*', 'expo', 'expo-*', '@expo/*', '@/*'],
+              group: [
+                'react',
+                'react-*',
+                'react/*',
+                'expo',
+                'expo-*',
+                '@expo/*',
+                '@/*',
+                '..',
+                '../*',
+                '../**',
+              ],
               message: 'src/game/ precisa funcionar fora do app (Cloud Functions).',
             },
           ],

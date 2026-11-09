@@ -71,3 +71,30 @@ describe('GameInputError', () => {
     expect(error.name).toBe('GameInputError');
   });
 });
+
+describe('toGameDay matches the official Brasília time zone', () => {
+  // O jogo usa UTC−3 fixo porque o Brasil não tem horário de verão desde 2019. Este teste
+  // compara com o fuso America/Sao_Paulo do Node (tzdata). Se o horário de verão voltar e o
+  // Node do CI trouxer a mudança, o teste quebra e avisa que `config.ts`/`time.ts` precisam mudar.
+  const official = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+
+  test('at the first and last minute of every day from 2026 to 2035', () => {
+    const mismatches: string[] = [];
+    for (let day = toGameDay(brt(2026, 1, 1)); day <= toGameDay(brt(2035, 12, 31)); day++) {
+      const label = formatGameDay(day);
+      const [year, month, date] = label.split('-').map(Number);
+      for (const at of [brt(year, month, date, 0, 0), brt(year, month, date, 23, 59)]) {
+        if (official.format(at) !== label || toGameDay(at) !== day) {
+          mismatches.push(`${new Date(at).toISOString()}: ${official.format(at)} ≠ ${label}`);
+        }
+      }
+    }
+
+    expect(mismatches).toEqual([]);
+  });
+});

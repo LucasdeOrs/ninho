@@ -1,16 +1,24 @@
 import {
   advanceTo,
+  AWAKE_DECAY_PER_HOUR,
   applyCare,
   bothCaredOn,
+  CARE_GAIN,
   CARE_KINDS,
+  CARE_NEED,
   createPet,
   deriveMood,
+  EMPTY_STREAK,
   formatGameDay,
   GameInputError,
+  INITIAL_NEEDS,
   MOODS,
   NEED_MAX,
+  NEED_MOOD,
+  NEED_PRIORITY,
   NEEDS,
   recordCare,
+  REPEAT_MULTIPLIERS,
   streakOn,
   toGameDay,
   viewPet,
@@ -38,5 +46,27 @@ describe('public API of src/game', () => {
     expect(NEEDS).toEqual(['hunger', 'hygiene', 'fun', 'energy']);
     expect(CARE_KINDS).toEqual(['feed', 'bathe', 'play', 'sleep']);
     expect(NEED_MAX).toBe(100);
+  });
+});
+
+describe('exported constants are frozen', () => {
+  test.each([
+    ['EMPTY_STREAK', EMPTY_STREAK],
+    ['INITIAL_NEEDS', INITIAL_NEEDS],
+    ['AWAKE_DECAY_PER_HOUR', AWAKE_DECAY_PER_HOUR],
+    ['CARE_GAIN', CARE_GAIN],
+    ['CARE_NEED', CARE_NEED],
+    ['REPEAT_MULTIPLIERS', REPEAT_MULTIPLIERS],
+    ['NEED_PRIORITY', NEED_PRIORITY],
+    ['NEED_MOOD', NEED_MOOD],
+  ])('%s', (_name, value) => {
+    expect(Object.isFrozen(value)).toBe(true);
+  });
+
+  test('a new pet does not share the initial needs or the empty streak by mutation', () => {
+    const pet = createPet(0);
+    pet.needs.hunger = 1;
+
+    expect(INITIAL_NEEDS.hunger).toBe(80);
   });
 });

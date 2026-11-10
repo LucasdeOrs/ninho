@@ -10,7 +10,13 @@ import {
 } from 'react';
 
 import type { CareKind } from '@/game';
-import { careForPet, type CaregiverId, type CareRecord, type Nest } from '@/nest/nest';
+import {
+  careForPet,
+  type CaregiverId,
+  type CareRecord,
+  type CareResult,
+  type Nest,
+} from '@/nest/nest';
 import { clearNest, loadNest, saveNest } from '@/nest/nest-storage';
 
 /** Resultado de um cuidado pedido pela tela. */
@@ -27,9 +33,11 @@ export type CareOutcome =
       ok: false;
       /**
        * - `rejected`: as regras do jogo recusaram (por exemplo, relógio do aparelho atrasado);
-       * - `not-saved`: o aparelho não conseguiu gravar. Nos dois casos, nada mudou.
+       * - `not-saved`: o aparelho não conseguiu gravar;
+       * - `failed`: erro inesperado (não previsto pelas regras).
+       * Em todos os casos, nada mudou.
        */
-      reason: 'rejected' | 'not-saved';
+      reason: 'rejected' | 'not-saved' | 'failed';
     };
 
 export type NestContextValue = {
@@ -37,14 +45,14 @@ export type NestContextValue = {
   loading: boolean;
   /** O ninho do casal, ou `null` se o onboarding ainda não foi feito. */
   nest: Nest | null;
-  /** Salva o ninho criado no onboarding. Rejeita se não der para salvar. */
+  /** Salva o ninho criado no onboarding. Rejeita se não der para salvar. Entra na fila de `care`. */
   createNest: (nest: Nest) => Promise<void>;
-  /** Apaga o ninho e volta para o onboarding. */
+  /** Apaga o ninho e volta para o onboarding. Entra na fila de `care`. */
   resetNest: () => Promise<void>;
   /**
    * Faz um cuidado agora (relógio do aparelho), em nome de `by`, e salva. Cuidados pedidos
-   * em seguida são aplicados um depois do outro, na ordem. Nunca rejeita: o resultado diz se
-   * deu certo.
+   * em seguida são aplicados um depois do outro, na ordem (a mesma fila de `createNest` e
+   * `resetNest`). Nunca rejeita, nem com erro inesperado: o resultado diz se deu certo.
    */
   care: (kind: CareKind, by: CaregiverId) => Promise<CareOutcome>;
 };
@@ -57,8 +65,9 @@ export function NestProvider({ children }: PropsWithChildren) {
     loading: true,
     nest: null,
   });
-  // O ninho mais recente e a fila de cuidados: dois toques rápidos não podem partir do mesmo
-  // estado (o segundo apagaria o primeiro).
+  // O ninho mais recente e a fila de ações: dois toques rápidos não podem partir do mesmo
+  // estado (o segundo apagaria o primeiro), e um reset não pode ser desfeito por um cuidado
+  // que ainda estava salvando.
   const nestRef = useRef<Nest | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -79,27 +88,49 @@ export function NestProvider({ children }: PropsWithChildren) {
     };
   }, [show]);
 
+  /**
+   * Põe uma ação na fila: criar, apagar e cuidar acontecem um depois do outro, na ordem em que
+   * foram pedidos, sempre a partir do ninho mais recente. Uma ação que falha não trava as
+   * seguintes (o erro volta só para quem a pediu).
+   */
+  const enqueue = useCallback(<T,>(action: () => Promise<T>): Promise<T> => {
+    const next = queue.current.then(action);
+    queue.current = next.catch(() => {});
+    return next;
+  }, []);
+
   const createNest = useCallback(
-    async (nest: Nest) => {
-      await saveNest(nest);
-      show(nest);
-    },
-    [show],
+    (nest: Nest) =>
+      enqueue(async () => {
+        await saveNest(nest);
+        show(nest);
+      }),
+    [enqueue, show],
   );
 
-  const resetNest = useCallback(async () => {
-    await clearNest();
-    show(null);
-  }, [show]);
+  const resetNest = useCallback(
+    () =>
+      enqueue(async () => {
+        await clearNest();
+        show(null);
+      }),
+    [enqueue, show],
+  );
 
   const care = useCallback(
-    (kind: CareKind, by: CaregiverId): Promise<CareOutcome> => {
-      const run = async (): Promise<CareOutcome> => {
+    (kind: CareKind, by: CaregiverId): Promise<CareOutcome> =>
+      enqueue(async (): Promise<CareOutcome> => {
         const current = nestRef.current;
         if (current === null) {
           return { ok: false, reason: 'rejected' };
         }
-        const result = careForPet(current, kind, by, Date.now());
+        let result: CareResult;
+        try {
+          result = careForPet(current, kind, by, Date.now());
+        } catch {
+          // Erro que não é das regras do jogo (dado inesperado): a tela mostra uma mensagem.
+          return { ok: false, reason: 'failed' };
+        }
         if (!result.ok) {
           return result;
         }
@@ -110,13 +141,8 @@ export function NestProvider({ children }: PropsWithChildren) {
         }
         show(result.nest);
         return { ok: true, nest: result.nest, care: result.care, yield: result.yield };
-      };
-      const next = queue.current.then(run);
-      // Um erro inesperado num cuidado não pode travar a fila para os próximos.
-      queue.current = next.catch(() => {});
-      return next;
-    },
-    [show],
+      }),
+    [enqueue, show],
   );
 
   const value = useMemo<NestContextValue>(

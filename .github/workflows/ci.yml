@@ -39,4 +39,4 @@ jobs:
         run: npm run format:check
 
       - name: Testes
-        run: npm test -- --ci
+        run: npm test -- --ci --coverage

@@ -6,12 +6,13 @@
  */
 
 import type { ColorSchemeName } from '@/constants/theme';
+import type { Mood } from '@/game/types';
 
 export const SPECIES = ['puff', 'sprout', 'horn'] as const;
 export type Species = (typeof SPECIES)[number];
 
-export const MOODS = ['happy', 'normal', 'sad', 'hungry', 'sleepy', 'dirty'] as const;
-export type Mood = (typeof MOODS)[number];
+// Os humores vêm das regras do jogo, que decidem quando cada um aparece.
+export { MOODS, type Mood } from '@/game/types';
 
 export const CREATURE_COLORS = ['peach', 'cotton', 'lilac', 'sky', 'mint', 'butter'] as const;
 export type CreatureColor = (typeof CREATURE_COLORS)[number];

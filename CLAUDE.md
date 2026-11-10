@@ -22,6 +22,8 @@ app/                    App React Native + Expo (TypeScript, Expo Router)
   src/constants/        Tema (theme.ts); espécies, humores e cores das criaturas (creatures.ts) e seus nomes em português (creature-labels.ts)
   src/hooks/            Hooks (useTheme, useHydrated)
   src/utils/            Funções puras, sem React (ex.: contraste de cores, quando o app está pronto)
+  src/game/             Regras do jogo (necessidades, cuidados, humor, sequência): TypeScript puro, sem React/Expo nem
+                        imports de fora da pasta, para reaproveitar nas Cloud Functions. Números em src/game/config.ts
   src/types/            Declarações de tipos (expo.d.ts mantém o typecheck funcionando no CI)
   src/test-utils/       Ajudantes usados só nos testes
   src/**/__tests__/     Testes ao lado do código (*-test.ts ou *-test.tsx)

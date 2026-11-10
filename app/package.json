@@ -63,7 +63,15 @@
       "src/**/*.{ts,tsx}",
       "!**/node_modules/**",
       "!**/coverage/**"
-    ]
+    ],
+    "coverageThreshold": {
+      "./src/game/": {
+        "branches": 100,
+        "functions": 100,
+        "lines": 100,
+        "statements": 100
+      }
+    }
   },
   "private": true
 }

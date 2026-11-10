@@ -17,6 +17,8 @@ import { clearNest, loadNest, saveNest } from '@/nest/nest-storage';
 export type CareOutcome =
   | {
       ok: true;
+      /** O ninho depois do cuidado (o mesmo que `useNest` passa a entregar). */
+      nest: Nest;
       care: CareRecord;
       /** Quanto o cuidado rendeu pelo limite contra repetição: 1 = 100%, 0 = nada. */
       yield: number;
@@ -107,7 +109,7 @@ export function NestProvider({ children }: PropsWithChildren) {
           return { ok: false, reason: 'not-saved' };
         }
         show(result.nest);
-        return { ok: true, care: result.care, yield: result.yield };
+        return { ok: true, nest: result.nest, care: result.care, yield: result.yield };
       };
       const next = queue.current.then(run);
       // Um erro inesperado num cuidado não pode travar a fila para os próximos.

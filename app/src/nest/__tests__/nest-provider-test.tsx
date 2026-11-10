@@ -122,7 +122,12 @@ describe('care', () => {
       outcome = await result.current.care('feed', 'partner');
     });
 
-    expect(outcome).toEqual({ ok: true, care: { kind: 'feed', by: 'partner', at: NOW }, yield: 1 });
+    expect(outcome).toEqual({
+      ok: true,
+      nest: expected.nest,
+      care: { kind: 'feed', by: 'partner', at: NOW },
+      yield: 1,
+    });
     expect(result.current.nest).toEqual(expected.nest);
     expect(await loadNest()).toEqual(expected.nest);
   });
@@ -184,7 +189,11 @@ describe('care', () => {
       outcome = await result.current.care('bathe', 'me');
     });
 
-    expect(outcome).toEqual({ ok: true, care: { kind: 'bathe', by: 'me', at: NOW }, yield: 1 });
+    expect(outcome).toMatchObject({
+      ok: true,
+      care: { kind: 'bathe', by: 'me', at: NOW },
+      yield: 1,
+    });
   });
 
   test('refuses a care when there is no nest', async () => {

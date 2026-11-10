@@ -1,6 +1,6 @@
 {
   "name": "ninho",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/nunito": "^0.4.2",
@@ -63,7 +63,15 @@
       "src/**/*.{ts,tsx}",
       "!**/node_modules/**",
       "!**/coverage/**"
-    ]
+    ],
+    "coverageThreshold": {
+      "./src/game/": {
+        "branches": 100,
+        "functions": 100,
+        "lines": 100,
+        "statements": 100
+      }
+    }
   },
   "private": true
 }

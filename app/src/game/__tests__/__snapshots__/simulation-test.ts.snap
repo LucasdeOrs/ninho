@@ -1,0 +1,67 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`3-day simulation a day without anyone: sad and streak reset, then recovers 1`] = `
+"
+| Dia | Hora | Fome | Limpeza | Diversão | Energia | Humor | Dormindo | Os dois hoje | Sequência |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | 07:30 | 78 | 79 | 78 | 79 | feliz | não | não | 0 |
+| 2026-11-10 | 08:05 | 100 | 100 | 100 | 73 | feliz | não | não | 0 |
+| 2026-11-10 | 13:00 | 98 | 85 | 98 | 54 | feliz | não | sim | 1 |
+| 2026-11-10 | 18:30 | 70 | 69 | 76 | 38 | tranquilo | não | sim | 1 |
+| 2026-11-10 | 23:59 | 96 | 87 | 83 | 40 | com sono | sim | sim | 1 |
+| 2026-11-11 | 07:30 | 71 | 72 | 63 | 92 | feliz | não | não | 1 |
+| 2026-11-11 | 08:05 | 68 | 70 | 60 | 90 | feliz | não | não | 1 |
+| 2026-11-11 | 13:00 | 43 | 55 | 41 | 75 | tranquilo | não | não | 1 |
+| 2026-11-11 | 18:30 | 16 | 39 | 19 | 59 | triste | não | não | 1 |
+| 2026-11-11 | 23:59 | 0 | 23 | 0 | 42 | triste | não | não | 1 |
+| 2026-11-12 | 07:30 | 0 | 0 | 0 | 20 | triste | não | não | 0 |
+| 2026-11-12 | 08:05 | 50 | 50 | 50 | 14 | com sono | não | não | 0 |
+| 2026-11-12 | 13:00 | 65 | 35 | 66 | 2 | com sono | sim | sim | 1 |
+| 2026-11-12 | 18:30 | 45 | 23 | 49 | 29 | sujinho | não | sim | 1 |
+| 2026-11-12 | 23:59 | 96 | 49 | 65 | 32 | com sono | sim | sim | 1 |
+"
+`;
+
+exports[`3-day simulation only one partner cares, twice a day 1`] = `
+"
+| Dia | Hora | Fome | Limpeza | Diversão | Energia | Humor | Dormindo | Os dois hoje | Sequência |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | 07:30 | 78 | 79 | 78 | 79 | feliz | não | não | 0 |
+| 2026-11-10 | 08:05 | 100 | 100 | 100 | 73 | feliz | não | não | 0 |
+| 2026-11-10 | 13:00 | 75 | 85 | 80 | 58 | feliz | não | não | 0 |
+| 2026-11-10 | 18:30 | 48 | 69 | 58 | 42 | tranquilo | não | não | 0 |
+| 2026-11-10 | 23:59 | 67 | 96 | 77 | 67 | com sono | sim | não | 0 |
+| 2026-11-11 | 07:30 | 37 | 77 | 52 | 85 | tranquilo | não | não | 0 |
+| 2026-11-11 | 08:05 | 74 | 100 | 85 | 80 | feliz | não | não | 0 |
+| 2026-11-11 | 13:00 | 49 | 85 | 65 | 65 | tranquilo | não | não | 0 |
+| 2026-11-11 | 18:30 | 22 | 69 | 43 | 48 | com fome | não | não | 0 |
+| 2026-11-11 | 23:59 | 42 | 96 | 62 | 74 | com sono | sim | não | 0 |
+| 2026-11-12 | 07:30 | 10 | 76 | 36 | 84 | com fome | não | não | 0 |
+| 2026-11-12 | 08:05 | 50 | 100 | 69 | 78 | tranquilo | não | não | 0 |
+| 2026-11-12 | 13:00 | 25 | 85 | 49 | 63 | com fome | não | não | 0 |
+| 2026-11-12 | 18:30 | 0 | 69 | 27 | 47 | com fome | não | não | 0 |
+| 2026-11-12 | 23:59 | 42 | 96 | 46 | 72 | com sono | sim | não | 0 |
+"
+`;
+
+exports[`3-day simulation typical couple: each partner cares twice a day 1`] = `
+"
+| Dia | Hora | Fome | Limpeza | Diversão | Energia | Humor | Dormindo | Os dois hoje | Sequência |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-10 | 07:30 | 78 | 79 | 78 | 79 | feliz | não | não | 0 |
+| 2026-11-10 | 08:05 | 100 | 100 | 100 | 73 | feliz | não | não | 0 |
+| 2026-11-10 | 13:00 | 98 | 85 | 98 | 54 | feliz | não | sim | 1 |
+| 2026-11-10 | 18:30 | 70 | 69 | 76 | 38 | tranquilo | não | sim | 1 |
+| 2026-11-10 | 23:59 | 96 | 87 | 83 | 40 | com sono | sim | sim | 1 |
+| 2026-11-11 | 07:30 | 71 | 72 | 63 | 92 | feliz | não | não | 1 |
+| 2026-11-11 | 08:05 | 100 | 100 | 95 | 86 | feliz | não | não | 1 |
+| 2026-11-11 | 13:00 | 98 | 85 | 98 | 67 | feliz | não | sim | 2 |
+| 2026-11-11 | 18:30 | 70 | 69 | 76 | 51 | feliz | não | sim | 2 |
+| 2026-11-11 | 23:59 | 96 | 87 | 83 | 53 | com sono | sim | sim | 2 |
+| 2026-11-12 | 07:30 | 68 | 70 | 61 | 89 | feliz | não | não | 2 |
+| 2026-11-12 | 08:05 | 100 | 100 | 93 | 83 | feliz | não | não | 2 |
+| 2026-11-12 | 13:00 | 98 | 85 | 98 | 64 | feliz | não | sim | 3 |
+| 2026-11-12 | 18:30 | 70 | 69 | 76 | 48 | feliz | não | sim | 3 |
+| 2026-11-12 | 23:59 | 96 | 87 | 83 | 50 | com sono | sim | sim | 3 |
+"
+`;

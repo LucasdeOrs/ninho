@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { createRef } from 'react';
+import { TextInput, type TextInputInstance } from 'react-native';
 
 import { TextField } from '@/components/text-field';
 import { Colors, MinTouchTarget } from '@/constants/theme';
@@ -32,6 +34,24 @@ describe('<TextField />', () => {
       .getByLabelText('Seu nome')
       .props.style.reduce((merged: object, style: object) => ({ ...merged, ...style }), {});
     expect(minHeight).toBeGreaterThanOrEqual(MinTouchTarget);
+  });
+
+  test('hands its ref to the text input, so the focus can be moved to it', async () => {
+    const ref = createRef<TextInputInstance>();
+    await render(<TextField ref={ref} label="Seu nome" value="" onChangeText={() => {}} />);
+
+    expect(ref.current).toBeInstanceOf(TextInput);
+    expect(ref.current).toMatchObject({
+      props: expect.objectContaining({ accessibilityLabel: 'Seu nome' }),
+    });
+  });
+
+  test('announces the error as an alert, without a contradicting aria-live', async () => {
+    await render(
+      <TextField label="Seu nome" value="" onChangeText={() => {}} error="Digite o seu nome." />,
+    );
+
+    expect(screen.getByRole('alert').props['aria-live']).toBeUndefined();
   });
 
   test('shows no error and is not marked invalid by default', async () => {

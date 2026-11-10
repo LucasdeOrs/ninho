@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -16,6 +16,7 @@ export default function CoupleScreen() {
   const [me, setMe] = useState(couple?.me ?? '');
   const [partner, setPartner] = useState(couple?.partner ?? '');
   const [errors, setErrors] = useState<CoupleErrors>({});
+  const partnerField = useRef<TextInputInstance>(null);
 
   function handleContinue() {
     const validation = validateCouple({ me, partner });
@@ -51,8 +52,12 @@ export default function CoupleScreen() {
           autoComplete="given-name"
           autoCorrect={false}
           returnKeyType="next"
+          // "Próximo" no teclado leva ao campo do par, sem fechar o teclado.
+          submitBehavior="submit"
+          onSubmitEditing={() => partnerField.current?.focus()}
         />
         <TextField
+          ref={partnerField}
           label="Nome do seu par"
           value={partner}
           onChangeText={(text) => {

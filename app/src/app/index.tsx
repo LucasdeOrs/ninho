@@ -6,7 +6,7 @@ import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Creature } from '@/components/creature/creature';
 import { Screen } from '@/components/screen';
-import { COLOR_LABELS, SPECIES_LABELS } from '@/constants/creature-labels';
+import { creatureLook } from '@/constants/creature-labels';
 import { Spacing } from '@/constants/theme';
 import { useNest } from '@/nest/nest-provider';
 
@@ -24,7 +24,6 @@ export default function HomeScreen() {
     return null;
   }
   const { couple, pet } = nest;
-  const speciesLabel = SPECIES_LABELS[pet.species];
 
   return (
     <Screen centered>
@@ -34,7 +33,7 @@ export default function HomeScreen() {
           color={pet.color}
           mood="happy"
           size={CREATURE_SIZE}
-          accessibilityLabel={`${pet.name}, ${speciesLabel} cor ${COLOR_LABELS[pet.color]}`}
+          accessibilityLabel={`${pet.name}: ${creatureLook(pet.species, pet.color)}`}
         />
         <AppText variant="title" style={styles.centeredText}>
           {pet.name}

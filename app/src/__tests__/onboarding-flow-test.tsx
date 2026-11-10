@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TextInput } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import RootLayout from '@/app/_layout';
@@ -81,6 +82,26 @@ describe('first open', () => {
       screen.getByText('Um filhote para vocês dois cuidarem juntos, cada um do seu celular.'),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();
+  });
+
+  test('goes back from each step with a back button announced in Portuguese', async () => {
+    await openApp();
+    await goToPetStep();
+    expect(screen).toHavePathname('/onboarding/pet');
+
+    await press('button', 'Voltar');
+    expect(screen).toHavePathname('/onboarding/couple');
+
+    await press('button', 'Voltar');
+    expect(screen).toHavePathname('/onboarding');
+  });
+
+  test('never announces the back button in English', async () => {
+    await openApp();
+    await goToPetStep();
+
+    expect(screen.queryByRole('button', { name: /back/i })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Voltar' }).length).toBeGreaterThan(0);
   });
 
   test('goes from the welcome screen to the names of the couple', async () => {
@@ -184,6 +205,19 @@ describe('names of the couple', () => {
     expect(screen).toHavePathname('/onboarding/pet');
   });
 
+  test('moves to the partner field with the "next" key of the first field', async () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus');
+    await openCoupleStep();
+
+    await fireEvent(screen.getByLabelText('Seu nome'), 'submitEditing');
+
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus.mock.contexts[0]).toMatchObject({
+      props: expect.objectContaining({ accessibilityLabel: 'Nome do seu par' }),
+    });
+    expect(screen).toHavePathname('/onboarding/couple');
+  });
+
   test('saves nothing on the device before the pet is created', async () => {
     await openCoupleStep();
     await type('Seu nome', 'Ana');
@@ -275,7 +309,7 @@ describe('creating the pet', () => {
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(screen.getByRole('header', { name: 'Bolinha' })).toBeTruthy();
     expect(screen.getByText('Filhote de Ana e Lucas')).toBeTruthy();
-    expect(screen.getByRole('image', { name: 'Bolinha, Pingo cor Céu' })).toBeTruthy();
+    expect(screen.getByRole('image', { name: 'Bolinha: Pingo, cor Céu' })).toBeTruthy();
     expect(JSON.parse((await AsyncStorage.getItem(NEST_STORAGE_KEY))!)).toEqual({
       version: NEST_VERSION,
       couple: { me: 'Ana', partner: 'Lucas' },
@@ -300,6 +334,31 @@ describe('creating the pet', () => {
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(screen.queryByText('Não deu para salvar o filhote. Tente de novo.')).toBeNull();
     expect((await loadNest())?.pet.name).toBe('Bolinha');
+  });
+
+  test('saves only once when the keyboard submits again while saving', async () => {
+    let finishSave: () => void = () => {};
+    const setItem = jest.spyOn(AsyncStorage, 'setItem').mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishSave = resolve;
+      }),
+    );
+    // O mock do AsyncStorage é o mesmo em todos os testes: zera a contagem de chamadas.
+    setItem.mockClear();
+    await openApp();
+    await goToPetStep();
+    await type('Nome do filhote', 'Bolinha');
+    const field = screen.getByLabelText('Nome do filhote');
+
+    await fireEvent(field, 'submitEditing');
+    expect(screen.getByRole('button', { name: 'Criando…' })).toBeDisabled();
+    await fireEvent(field, 'submitEditing');
+    await press('button', 'Criando…');
+
+    expect(setItem).toHaveBeenCalledTimes(1);
+    await act(async () => finishSave());
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(setItem).toHaveBeenCalledTimes(1);
   });
 
   test('goes back to the names when the pet step is opened without them', async () => {

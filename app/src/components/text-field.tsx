@@ -1,5 +1,11 @@
-import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useState, type Ref } from 'react';
+import {
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { MinTouchTarget, Radius, Spacing, Typography } from '@/constants/theme';
@@ -10,13 +16,15 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'accessibilityLabel'
   label: string;
   /** Mensagem de erro mostrada abaixo do campo e anunciada pelo leitor de tela. */
   error?: string | null;
+  /** Para levar o foco a este campo (por exemplo, ao enviar o campo anterior). */
+  ref?: Ref<TextInputInstance>;
 };
 
 /**
  * Campo de texto com rótulo, cores do tema, área de toque de pelo menos 44 pt e mensagem
  * de erro. O erro não depende só de cor: vem escrito e a borda fica mais grossa.
  */
-export function TextField({ label, error, onFocus, onBlur, ...rest }: TextFieldProps) {
+export function TextField({ label, error, onFocus, onBlur, ref, ...rest }: TextFieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const hasError = !!error;
@@ -32,6 +40,7 @@ export function TextField({ label, error, onFocus, onBlur, ...rest }: TextFieldP
         {label}
       </AppText>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         accessibilityHint={hasError ? error : undefined}
         aria-invalid={hasError}
@@ -62,7 +71,7 @@ export function TextField({ label, error, onFocus, onBlur, ...rest }: TextFieldP
         {...rest}
       />
       {hasError && (
-        <AppText variant="caption" color="primaryText" role="alert" aria-live="polite">
+        <AppText variant="caption" color="primaryText" role="alert">
           {error}
         </AppText>
       )}

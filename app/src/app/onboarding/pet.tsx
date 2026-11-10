@@ -9,7 +9,7 @@ import { ChoiceGroup } from '@/components/choice-group';
 import { Creature } from '@/components/creature/creature';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { COLOR_LABELS, SPECIES_LABELS } from '@/constants/creature-labels';
+import { COLOR_LABELS, creatureLook, SPECIES_LABELS } from '@/constants/creature-labels';
 import {
   CREATURE_COLORS,
   CREATURE_PALETTES,
@@ -53,6 +53,10 @@ export default function PetScreen() {
   const previewName = normalizeName(name);
 
   async function handleCreate() {
+    // O Enter do teclado não passa pelo `disabled` do botão: não salva duas vezes.
+    if (saving) {
+      return;
+    }
     const error = validateName('pet', name);
     setNameError(error);
     if (error !== null) {
@@ -77,7 +81,7 @@ export default function PetScreen() {
           color={color}
           mood="happy"
           size={PREVIEW_SIZE}
-          accessibilityLabel={`Prévia do filhote: ${SPECIES_LABELS[species]}, cor ${COLOR_LABELS[color]}`}
+          accessibilityLabel={`Prévia do filhote: ${creatureLook(species, color)}`}
         />
         <AppText variant="subtitle" style={styles.centeredText}>
           {previewName === '' ? 'Seu filhote' : previewName}
@@ -131,19 +135,19 @@ export default function PetScreen() {
         autoComplete="off"
         autoCorrect={false}
         returnKeyType="done"
-        onSubmitEditing={handleCreate}
+        onSubmitEditing={() => void handleCreate()}
       />
 
       <View style={styles.actions}>
         {saveError !== null && (
-          <AppText variant="caption" color="primaryText" role="alert" aria-live="polite">
+          <AppText variant="caption" color="primaryText" role="alert">
             {saveError}
           </AppText>
         )}
         <Button
           label={saving ? 'Criando…' : 'Criar filhote'}
           disabled={saving}
-          onPress={handleCreate}
+          onPress={() => void handleCreate()}
         />
       </View>
     </Screen>

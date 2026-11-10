@@ -36,7 +36,7 @@ describe('<HomeScreen />', () => {
 
     expect(await screen.findByRole('header', { name: 'Bolinha' })).toBeTruthy();
     expect(screen.getByText('Filhote de Ana e Lucas')).toBeTruthy();
-    expect(screen.getByRole('image', { name: 'Bolinha, Pingo cor Menta' })).toBeTruthy();
+    expect(screen.getByRole('image', { name: 'Bolinha: Pingo, cor Menta' })).toBeTruthy();
   });
 
   test('renders nothing while there is no nest', async () => {

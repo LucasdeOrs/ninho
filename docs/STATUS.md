@@ -15,7 +15,7 @@
 - Tema visual em `app/src/constants/theme.ts`: paleta pastel quente (rosa-pêssego principal, lilás de apoio, verde-menta para estados positivos), fundo creme no claro e roxo quente no escuro, todos os pares de texto com contraste AA conferido em teste
 - Fonte Nunito (regular, semibold, bold, extrabold) via `@expo-google-fonts/nunito`, com a splash segurando até carregar
 - Fundo da splash (claro e escuro, vale a partir do próximo build nativo) e da primeira pintura na web no tema do aparelho, sem "flash claro" no tema escuro
-- Componentes base `AppText`, `Button`, `Card`, `TextField` (campo de texto com rótulo e mensagem de erro), `ChoiceGroup` (escolha única, anunciada como grupo de rádio no celular e na web) e `Screen` (moldura das telas: área segura, rolagem e largura máxima), com rótulo de acessibilidade e área de toque de 44 pt
+- Componentes base `AppText`, `Button`, `Card`, `TextField` (campo de texto com rótulo e mensagem de erro), `ChoiceGroup` (escolha única, anunciada como grupo de rádio no celular e na web) `Screen` (moldura das telas: área segura, rolagem e largura máxima) e `HeaderBackButton` (botão voltar do cabeçalho, anunciado como "Voltar"), com rótulo de acessibilidade e área de toque de 44 pt
 - Onboarding local em 3 telas: boas-vindas com a proposta do app, nomes do casal e criação do filhote (espécie, cor e nome, com prévia ao vivo). Os nomes são aparados, obrigatórios e têm no máximo 20 caracteres (`NAME_MAX_LENGTH`), com mensagens em português
 - O ninho (casal e filhote) fica salvo no aparelho com AsyncStorage, atrás da camada `app/src/nest/` (as telas só usam `useNest`). Dado salvo corrompido ou em formato desconhecido não trava o app: volta para o onboarding
 - Tela provisória do filhote (`/`): mostra o filhote criado, o nome dele e os nomes do casal. Ainda sem cuidados, humor calculado ou histórico (ticket #6)
@@ -88,6 +88,7 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | 2026-11-10 | O ninho salvo tem número de versão (`NEST_VERSION`); o que não for um ninho válido da versão atual é tratado como "sem ninho" e o app mostra o onboarding |
 | 2026-11-10 | Nada é salvo no aparelho antes de o filhote ser criado: os nomes do casal ficam só na memória entre as telas do onboarding |
 | 2026-11-10 | Opção escolhida (espécie, cor) usa `role="radio"` e `aria-checked`, que chegam ao HTML na web; `accessibilityState` não chega. Conferido em teste que renderiza com o React Native Web |
+| 2026-11-10 | O botão voltar do cabeçalho é próprio (`HeaderBackButton` em `headerLeft`): o padrão do Expo Router é anunciado em inglês na web ("..., back" ou "Go back") e as opções da pilha não deixam trocar esse rótulo |
 | 2026-11-10 | Mensagens de erro usam a cor `primaryText` (já com contraste AA), sem criar uma cor de erro no tema; o erro nunca depende só de cor (vem escrito e a borda engrossa) |
 
 ## Perguntas em aberto

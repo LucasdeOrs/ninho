@@ -3,9 +3,9 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-10, ticket #6 (tela do filhote com cuidados e histórico)
+**Última atualização:** 2026-11-10, release `v0.6.0` (ticket #6, tela do filhote com cuidados e histórico)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
-**Versão em `master`:** `v0.5.0`
+**Versão em `master`:** `v0.6.0`
 
 ## O que já existe
 
@@ -119,6 +119,7 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | `v0.3.0` | 2026-11-09 | Criaturas próprias em SVG (Pufe, Pingo e Dengo), 6 cores, 6 humores, respiração e piscada (respeitando "reduzir movimento") e galeria de desenvolvimento (#3) |
 | `v0.4.0` | 2026-11-10 | Regras do jogo em TypeScript puro (`app/src/game/`): 4 necessidades que caem com o tempo, 4 cuidados com limite contra repetição, sono e cochilo, humor com bônus do casal e sequência de dias no fuso de Brasília; cobertura de testes de 100% nessa pasta (#4) |
 | `v0.5.0` | 2026-11-10 | Onboarding local do casal: boas-vindas, nomes do casal com validação em português e criação do filhote (espécie, cor e nome, com prévia ao vivo); ninho salvo no aparelho com AsyncStorage atrás de `app/src/nest/`, tela provisória do filhote e novos componentes base (`TextField`, `ChoiceGroup`, `Screen`, `HeaderBackButton`) (#5) |
+| `v0.6.0` | 2026-11-10 | Tela do filhote: humor atual, 4 barras de necessidade acessíveis (`NeedBar`), 4 cuidados com retorno em português (sucesso, neutro e problema) e pulinho do filhote, sequência do casal e histórico do dia na hora de Brasília; alternância "eu/par" só em desenvolvimento; ninho salvo na versão 2 com migração do ninho da v0.5.0 sem perder o filhote (#6) |
 
 ## Como rodar
 

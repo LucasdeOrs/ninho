@@ -35,6 +35,12 @@ export function formatGameDay(day: GameDay): string {
   return new Date(day * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** Hora de Brasília do instante em texto `HH:MM` (24 h), sem depender do fuso do aparelho. */
+export function formatGameTime(at: Timestamp): string {
+  assertTimestamp(at, 'Instante');
+  return new Date(at + OFFSET_MS).toISOString().slice(11, 16);
+}
+
 /** Rejeita um cuidado registrado mais no futuro do que a tolerância de relógio permite. */
 export function assertNotInFuture(at: Timestamp, now: Timestamp): void {
   if (at > now + MAX_CLOCK_SKEW_MINUTES * MINUTE_MS) {

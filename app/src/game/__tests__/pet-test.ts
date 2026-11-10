@@ -14,7 +14,7 @@ import {
   SLEEP_MAX_HOURS,
 } from '../config';
 import { advanceTo } from '../needs';
-import { applyCare, createPet, viewPet } from '../pet';
+import { applyCare, careYield, createPet, viewPet } from '../pet';
 import { DAY_MS, GameInputError, HOUR_MS, MINUTE_MS } from '../time';
 import type { CareKind, PetState } from '../types';
 import { brt, care, needs } from '@/test-utils/game';
@@ -204,6 +204,51 @@ describe('applyCare: repetition limit', () => {
       80 - PLAY_ENERGY_COST * 1.75,
       80 - PLAY_ENERGY_COST * 1.75,
     ]);
+  });
+});
+
+describe('careYield', () => {
+  test('a care that was not done recently gives 100%', () => {
+    expect(careYield(createPet(T), 'feed', T)).toBe(1);
+  });
+
+  test('follows the repetition limit of the series, before applying the care', () => {
+    let pet = createPet(T);
+    const yields: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const at = T + i * MINUTE_MS;
+      yields.push(careYield(pet, 'play', at));
+      pet = applyCare(pet, care('play', 'ana', at), at);
+    }
+
+    expect(yields).toEqual([1, 0.5, 0.25, 0, 0]);
+  });
+
+  test('goes back to 100% once the window of the series is over', () => {
+    const pet = applyCare(createPet(T), care('bathe', 'ana', T), T);
+
+    expect(careYield(pet, 'bathe', T + (REPEAT_WINDOW_MINUTES - 1) * MINUTE_MS)).toBe(0.5);
+    expect(careYield(pet, 'bathe', T + REPEAT_WINDOW_MINUTES * MINUTE_MS)).toBe(1);
+  });
+
+  test('does not mix the series of different cares', () => {
+    const pet = applyCare(createPet(T), care('feed', 'ana', T), T);
+
+    expect(careYield(pet, 'bathe', T)).toBe(1);
+  });
+
+  test('sleep has no repetition limit', () => {
+    let pet = createPet(T);
+    for (let i = 0; i < 4; i++) {
+      pet = applyCare(pet, care('sleep', 'ana', T), T);
+    }
+
+    expect(careYield(pet, 'sleep', T)).toBe(1);
+  });
+
+  test('rejects an invalid instant', () => {
+    expect(() => careYield(createPet(T), 'feed', NaN)).toThrow(GameInputError);
+    expect(() => careYield(createPet(T), 'sleep', Infinity)).toThrow(GameInputError);
   });
 });
 

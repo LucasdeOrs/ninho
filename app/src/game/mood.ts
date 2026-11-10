@@ -1,12 +1,12 @@
 import {
   COUPLE_HAPPY_AVERAGE_AT_LEAST,
   COUPLE_HAPPY_MIN_NEED_AT_LEAST,
-  CRITICAL_NEED_BELOW,
   HAPPY_AVERAGE_AT_LEAST,
   HAPPY_MIN_NEED_AT_LEAST,
   NEED_PRIORITY,
   SAD_AVERAGE_BELOW,
 } from './config';
+import { isNeedCritical } from './needs';
 import { NEEDS, type Mood, type Need, type Needs } from './types';
 
 /** Humor que cada necessidade crítica mostra. Diversão baixa deixa o filhote triste. */
@@ -54,7 +54,7 @@ export function deriveMood(needs: Needs, { asleep, coupleBonus }: MoodContext): 
 
   let critical: Need | null = null;
   for (const need of NEED_PRIORITY) {
-    if (needs[need] < CRITICAL_NEED_BELOW && (critical === null || needs[need] < needs[critical])) {
+    if (isNeedCritical(needs[need]) && (critical === null || needs[need] < needs[critical])) {
       critical = need;
     }
   }

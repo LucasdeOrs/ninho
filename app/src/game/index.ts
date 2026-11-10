@@ -7,8 +7,16 @@
 
 export * from './config';
 export { averageNeed, deriveMood, NEED_MOOD, type MoodContext } from './mood';
-export { advanceTo, clampNeed, sleepEnd, toDisplayNeed } from './needs';
-export { applyCare, createPet, viewPet } from './pet';
+export { advanceTo, clampNeed, isNeedCritical, sleepEnd, toDisplayNeed } from './needs';
+export { applyCare, careYield, createPet, viewPet } from './pet';
 export { bothCaredOn, EMPTY_STREAK, recordCare, streakOn } from './streak';
-export { DAY_MS, formatGameDay, GameInputError, HOUR_MS, MINUTE_MS, toGameDay } from './time';
+export {
+  DAY_MS,
+  formatGameDay,
+  formatGameTime,
+  GameInputError,
+  HOUR_MS,
+  MINUTE_MS,
+  toGameDay,
+} from './time';
 export * from './types';

@@ -1,10 +1,10 @@
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 import Svg from 'react-native-svg';
 
 import { CreatureBody, SPECIES_LAYOUT, VIEWBOX_SIZE } from '@/components/creature/creature-bodies';
 import { CreatureFace } from '@/components/creature/creature-face';
-import { useBlink, useBreathing } from '@/components/creature/use-creature-animation';
+import { useBlink, useBreathing, useHop } from '@/components/creature/use-creature-animation';
 import { creatureDescription } from '@/constants/creature-labels';
 import {
   BLINKING_MOODS,
@@ -27,6 +27,12 @@ export type CreatureProps = {
    * pede para reduzir movimento.
    */
   animated?: boolean;
+  /**
+   * Muda este número para a criatura dar um pulinho (por exemplo, a cada cuidado). Segue a
+   * mesma regra das outras animações: não pula com `animated={false}` nem com o aparelho
+   * pedindo para reduzir movimento.
+   */
+  reaction?: number;
   /** Padrão: espécie e humor, por exemplo "Pufe, feliz". */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -40,6 +46,7 @@ export function Creature({
   mood,
   size = 120,
   animated = true,
+  reaction = 0,
   accessibilityLabel,
   style,
   testID,
@@ -50,27 +57,32 @@ export function Creature({
   const animate = animated && !reduceMotion;
   const breathingStyle = useBreathing(animate);
   const blink = useBlink(animate && BLINKING_MOODS.includes(mood));
+  const hop = useHop(animate, reaction);
+  const hopStyle = useAnimatedStyle(() => ({ transform: [{ translateY: hop.get() }] }));
 
   return (
-    <Animated.View
-      testID={testID}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel ?? creatureDescription(species, mood)}
-      style={[styles.container, { width: size, height: size }, breathingStyle, style]}>
-      <Svg width={size} height={size} viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}>
-        <CreatureBody
-          species={species}
-          palette={CREATURE_PALETTES[color]}
-          outline={themeInk.outline}
-        />
-        <CreatureFace
-          mood={mood}
-          layout={SPECIES_LAYOUT[species]}
-          blink={blink}
-          sleepColor={themeInk.sleep}
-        />
-      </Svg>
+    // O pulinho fica numa camada própria: a respiração já usa o `transform` da de dentro.
+    <Animated.View style={hopStyle}>
+      <Animated.View
+        testID={testID}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={accessibilityLabel ?? creatureDescription(species, mood)}
+        style={[styles.container, { width: size, height: size }, breathingStyle, style]}>
+        <Svg width={size} height={size} viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`}>
+          <CreatureBody
+            species={species}
+            palette={CREATURE_PALETTES[color]}
+            outline={themeInk.outline}
+          />
+          <CreatureFace
+            mood={mood}
+            layout={SPECIES_LAYOUT[species]}
+            blink={blink}
+            sleepColor={themeInk.sleep}
+          />
+        </Svg>
+      </Animated.View>
     </Animated.View>
   );
 }

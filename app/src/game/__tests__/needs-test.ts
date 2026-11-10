@@ -1,5 +1,6 @@
 import {
   AWAKE_DECAY_PER_HOUR,
+  CRITICAL_NEED_BELOW,
   NEED_MAX,
   NEED_MIN,
   SLEEP_DECAY_MULTIPLIER,
@@ -7,7 +8,7 @@ import {
   SLEEP_MAX_HOURS,
   NAP_MAX_HOURS,
 } from '../config';
-import { advanceTo, clampNeed, sleepEnd, toDisplayNeed } from '../needs';
+import { advanceTo, clampNeed, isNeedCritical, sleepEnd, toDisplayNeed } from '../needs';
 import { createPet } from '../pet';
 import { DAY_MS, HOUR_MS } from '../time';
 import { NEEDS, type PetState } from '../types';
@@ -32,6 +33,21 @@ describe('clampNeed', () => {
     expect(clampNeed(42.5)).toBe(42.5);
     expect(clampNeed(100)).toBe(100);
     expect(clampNeed(130)).toBe(NEED_MAX);
+  });
+});
+
+describe('isNeedCritical', () => {
+  test('is critical strictly below the limit', () => {
+    expect(isNeedCritical(0)).toBe(true);
+    expect(isNeedCritical(CRITICAL_NEED_BELOW - 0.01)).toBe(true);
+    expect(isNeedCritical(CRITICAL_NEED_BELOW)).toBe(false);
+    expect(isNeedCritical(100)).toBe(false);
+  });
+
+  test('agrees with the rounded value shown on the screen', () => {
+    // 24,99 aparece como 24 e já é crítica; 25 aparece como 25 e não é.
+    expect(toDisplayNeed(24.99)).toBe(24);
+    expect(isNeedCritical(24.99)).toBe(true);
   });
 });
 

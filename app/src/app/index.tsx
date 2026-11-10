@@ -1,92 +1,80 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Creature } from '@/components/creature/creature';
+import { Screen } from '@/components/screen';
+import { COLOR_LABELS, SPECIES_LABELS } from '@/constants/creature-labels';
+import { Spacing } from '@/constants/theme';
+import { useNest } from '@/nest/nest-provider';
 
-// Tela provisória: mostra o tema até as telas reais do produto chegarem.
+const CREATURE_SIZE = 176;
+
+/**
+ * Tela provisória do filhote: mostra o filhote criado no onboarding, o nome dele e os nomes
+ * do casal. Os cuidados, o humor calculado e o histórico chegam no ticket #6.
+ */
 export default function HomeScreen() {
-  const { colors } = useTheme();
+  const { nest, resetNest } = useNest();
+
+  // A rota só fica disponível com o ninho criado (`Stack.Protected` em `_layout.tsx`).
+  if (nest === null) {
+    return null;
+  }
+  const { couple, pet } = nest;
+  const speciesLabel = SPECIES_LABELS[pet.species];
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.content}>
-          <View style={styles.hero}>
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={[styles.egg, { backgroundColor: colors.primary }]}>
-              <View style={[styles.eggSpot, { backgroundColor: colors.accent }]} />
-            </View>
-            <AppText variant="title" style={styles.centered}>
-              Ninho
-            </AppText>
-            <AppText variant="caption" style={styles.centered}>
-              Um cantinho para vocês dois cuidarem juntos.
-            </AppText>
-          </View>
+    <Screen centered>
+      <View style={styles.hero}>
+        <Creature
+          species={pet.species}
+          color={pet.color}
+          mood="happy"
+          size={CREATURE_SIZE}
+          accessibilityLabel={`${pet.name}, ${speciesLabel} cor ${COLOR_LABELS[pet.color]}`}
+        />
+        <AppText variant="title" style={styles.centeredText}>
+          {pet.name}
+        </AppText>
+        <AppText style={styles.centeredText}>
+          Filhote de {couple.me} e {couple.partner}
+        </AppText>
+      </View>
 
-          <Card>
-            <AppText variant="subtitle">Em breve</AppText>
-            <AppText>
-              Aqui vai morar o filhote de vocês. Enquanto isso, a gente está arrumando o ninho.
-            </AppText>
-          </Card>
+      <Card>
+        <AppText variant="subtitle">Em breve</AppText>
+        <AppText>
+          {pet.name} já mora no ninho de vocês. Logo vai dar para alimentar, dar banho, brincar e
+          pôr para dormir.
+        </AppText>
+      </Card>
 
-          {__DEV__ && (
-            <Button
-              label="Galeria de criaturas (dev)"
-              variant="secondary"
-              onPress={() => router.push('/dev/creatures')}
-            />
-          )}
+      {__DEV__ && (
+        <View style={styles.devActions}>
+          <Button
+            label="Galeria de criaturas (dev)"
+            variant="secondary"
+            onPress={() => router.push('/dev/creatures')}
+          />
+          <Button label="Recomeçar o onboarding (dev)" variant="secondary" onPress={resetNest} />
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.xl,
-  },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    gap: Spacing.xl,
-  },
   hero: {
     alignItems: 'center',
     gap: Spacing.sm,
   },
-  egg: {
-    width: 88,
-    height: 104,
-    borderRadius: Radius.pill,
-    marginBottom: Spacing.sm,
-  },
-  eggSpot: {
-    position: 'absolute',
-    top: 28,
-    left: 20,
-    width: 22,
-    height: 16,
-    borderRadius: Radius.pill,
-    opacity: 0.8,
-  },
-  centered: {
+  centeredText: {
     textAlign: 'center',
+  },
+  devActions: {
+    gap: Spacing.sm,
   },
 });

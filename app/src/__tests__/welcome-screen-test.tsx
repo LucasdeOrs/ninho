@@ -1,0 +1,46 @@
+import { render, screen } from '@testing-library/react-native';
+
+import WelcomeScreen from '@/app/onboarding/index';
+
+const GALLERY_BUTTON = 'Galeria de criaturas (dev)';
+const originalDev = __DEV__;
+
+// `__DEV__` is a global read at render time; Jest lets us flip it to simulate a release build.
+function setDev(value: boolean) {
+  (globalThis as unknown as { __DEV__: boolean }).__DEV__ = value;
+}
+
+afterEach(() => setDev(originalDev));
+
+describe('<WelcomeScreen />', () => {
+  test('presents the app and offers to start', async () => {
+    await render(<WelcomeScreen />);
+
+    expect(screen.getByRole('header', { name: 'Ninho' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Como funciona' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();
+  });
+
+  test('hides the decorative creatures from the screen reader', async () => {
+    await render(<WelcomeScreen />);
+
+    expect(screen.queryByRole('image')).toBeNull();
+    expect(screen.getAllByRole('image', { includeHiddenElements: true })).toHaveLength(3);
+  });
+
+  test('shows the creature gallery button in development', async () => {
+    setDev(true);
+    await render(<WelcomeScreen />);
+
+    expect(screen.getByRole('button', { name: GALLERY_BUTTON })).toBeTruthy();
+  });
+
+  test('hides the creature gallery button outside development', async () => {
+    setDev(false);
+    await render(<WelcomeScreen />);
+
+    expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: GALLERY_BUTTON })).toBeNull();
+    expect(screen.queryByText(GALLERY_BUTTON)).toBeNull();
+  });
+});

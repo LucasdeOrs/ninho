@@ -3,7 +3,7 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-10, release `v0.4.0` (ticket #4, regras do jogo)
+**Última atualização:** 2026-11-10, ticket #5 (onboarding local do casal e criação do filhote)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
 **Versão em `master`:** `v0.4.0`
 
@@ -11,14 +11,18 @@
 
 - Documento de produto (visão, personas, mecânicas, monetização, MVP, arquitetura, ferramentas): [Ninho, Escopo do Produto](https://claude.ai/artifact/PY68BZ5HuuL5XSAfD7QTQx)
 - Projeto Expo (SDK 58, TypeScript, Expo Router) em `app/`, sem nada do template de exemplo: nome "Ninho", `slug` e `scheme` `ninho`
-- Navegação em pilha (Stack do Expo Router), sem abas, com uma tela inicial provisória "Ninho"
+- Navegação em pilha (Stack do Expo Router), sem abas. Quem ainda não criou o filhote só vê o onboarding (`/onboarding`); quem já criou cai direto na tela do filhote (`/`). A troca é feita com `Stack.Protected` em `app/src/app/_layout.tsx`
 - Tema visual em `app/src/constants/theme.ts`: paleta pastel quente (rosa-pêssego principal, lilás de apoio, verde-menta para estados positivos), fundo creme no claro e roxo quente no escuro, todos os pares de texto com contraste AA conferido em teste
 - Fonte Nunito (regular, semibold, bold, extrabold) via `@expo-google-fonts/nunito`, com a splash segurando até carregar
 - Fundo da splash (claro e escuro, vale a partir do próximo build nativo) e da primeira pintura na web no tema do aparelho, sem "flash claro" no tema escuro
-- Componentes base `AppText`, `Button` e `Card`, com rótulo de acessibilidade e área de toque de 44 pt
+- Componentes base `AppText`, `Button`, `Card`, `TextField` (campo de texto com rótulo e mensagem de erro), `ChoiceGroup` (escolha única, anunciada como grupo de rádio no celular e na web) e `Screen` (moldura das telas: área segura, rolagem e largura máxima), com rótulo de acessibilidade e área de toque de 44 pt
+- Onboarding local em 3 telas: boas-vindas com a proposta do app, nomes do casal e criação do filhote (espécie, cor e nome, com prévia ao vivo). Os nomes são aparados, obrigatórios e têm no máximo 20 caracteres (`NAME_MAX_LENGTH`), com mensagens em português
+- O ninho (casal e filhote) fica salvo no aparelho com AsyncStorage, atrás da camada `app/src/nest/` (as telas só usam `useNest`). Dado salvo corrompido ou em formato desconhecido não trava o app: volta para o onboarding
+- Tela provisória do filhote (`/`): mostra o filhote criado, o nome dele e os nomes do casal. Ainda sem cuidados, humor calculado ou histórico (ticket #6)
 - Criaturas próprias em SVG (`react-native-svg`): componente `<Creature species color mood size />` com 3 espécies de silhuetas diferentes (Pufe, Pingo e Dengo; no código `puff`, `sprout`, `horn`), 6 cores pastel cada e expressões para os 6 humores (feliz, tranquilo, triste, com fome, com sono, sujinho). Respiração e piscada sutis com Reanimated, desligadas quando o aparelho pede para reduzir movimento. Nomes em português em `app/src/constants/creature-labels.ts`
 - Regras do jogo em `app/src/game/` (TypeScript puro, sem React nem Expo, pronto para as Cloud Functions): 4 necessidades de 0 a 100 que caem com o tempo (calculado por timestamps, funciona com o app fechado), 4 cuidados com limite contra repetição, sono que recupera energia ao longo de horas (e cochilo sozinho de até 3 h quando a energia acaba pela queda natural), humor derivado das necessidades com bônus do casal, sequência de dias do casal no fuso de Brasília. O filhote nunca morre: o pior estado é "triste". Todos os números em `app/src/game/config.ts`; cobertura de testes de 100% exigida nessa pasta; simulação de 3 dias em `app/src/game/__tests__/__snapshots__/simulation-test.ts.snap`
-- Galeria de criaturas só para desenvolvimento em `/dev/creatures` (botão "Galeria de criaturas (dev)" na tela inicial, ou `http://localhost:8081/dev/creatures` na web); some no app publicado (`__DEV__`)
+- Galeria de criaturas só para desenvolvimento em `/dev/creatures` (botão "Galeria de criaturas (dev)" na tela de boas-vindas e na tela do filhote, ou `http://localhost:8081/dev/creatures` na web); some no app publicado (`__DEV__`)
+- Botão "Recomeçar o onboarding (dev)" na tela do filhote, só em desenvolvimento: apaga o ninho salvo para refazer o onboarding
 - Fluxo de trabalho, modelos de ticket e PR, e os agentes `dev`, `revisor` e `tester`
 - Verificação de qualidade em `app/`: `npm run lint` (ESLint do Expo), `npm run typecheck` (`tsc --noEmit`), `npm test` (Jest com `jest-expo` e React Native Testing Library), `npm run format` e `npm run format:check` (Prettier)
 - CI no GitHub Actions (`.github/workflows/ci.yml`) rodando lint, typecheck, format:check e testes em todo PR para `dev` e `master`
@@ -32,7 +36,6 @@ Nenhum ticket em andamento.
 
 | # | Ticket | Tipo | Depende de |
 | --- | --- | --- | --- |
-| 5 | Onboarding local: nomes do casal, escolher criatura, cor e nome do filhote | feat | 3, 4 |
 | 6 | Tela do filhote com os 4 cuidados, humor e histórico de quem cuidou (dados locais) | feat | 5 |
 | 7 | Configurar Firebase (precisa da conta Google do dono) | chore | 6 |
 | 8 | Login com Google, Apple e e-mail | feat | 7 |
@@ -42,13 +45,15 @@ Nenhum ticket em andamento.
 | 12 | Evolução em 3 fases | feat | 10 |
 | 13 | Card de marco para os stories | feat | 12 |
 
-Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já foram entregues o #1 (qualidade e CI), o #2 (tema visual), o #3 (criaturas em SVG) e o #4 (regras do jogo).
+Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já foram entregues o #1 (qualidade e CI), o #2 (tema visual), o #3 (criaturas em SVG), o #4 (regras do jogo) e o #5 (onboarding local).
 
 ## Fluxos principais já entregues (para regressão do tester)
 
-1. Abrir o app (web em 375 px e celular): splash até a fonte carregar, depois a tela inicial "Ninho" com a fonte Nunito.
+1. Abrir o app pela primeira vez (web em 375 px e celular): splash até a fonte carregar e o ninho salvo ser lido, depois a tela de boas-vindas "Ninho" com a fonte Nunito.
 2. Tema claro e escuro: a tela segue o tema do aparelho, sem flash de cor clara no escuro e sem rolagem horizontal.
-3. Galeria de criaturas (só em desenvolvimento): as 3 espécies em todos os humores e cores, em 64 e 96 px, com respiração e piscada; os botões de cor trocam todas as criaturas.
+3. Onboarding: "Começar", informar os dois nomes, escolher espécie, cor e nome do filhote (a prévia muda a cada escolha) e "Criar filhote" leva à tela do filhote. Campos vazios, só com espaços ou com mais de 20 caracteres mostram mensagem em português e não avançam.
+4. Reabrir o app (ou recarregar a página) depois de criar o filhote: vai direto para a tela do filhote, sem passar pelo onboarding.
+5. Galeria de criaturas (só em desenvolvimento): as 3 espécies em todos os humores e cores, em 64 e 96 px, com respiração e piscada; os botões de cor trocam todas as criaturas.
 
 ## Decisões tomadas
 
@@ -79,10 +84,16 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | 2026-11-09 | Decisões do dono sobre o jogo: bônus do casal transforma "triste" em "tranquilo" (sem esconder fome, sono ou sujeira); cochilo sozinho mantido; pôr para dormir quem já dorme conta como cuidado; limite contra repetição vale para o casal junto; diversão baixa continua mostrando "triste" até a arte final |
 | 2026-11-09 | Brincar nunca leva a energia abaixo de 5 nem provoca cochilo; repetição que rende 0% não gasta energia nem acorda o filhote |
 | 2026-11-09 | Cuidados fora de ordem ou mais de 5 min no futuro são rejeitados; ler o estado com relógio atrasado mostra o último estado salvo, sem voltar no tempo |
+| 2026-11-10 | Dados locais ficam atrás de uma camada própria (`app/src/nest/`): só `nest-storage.ts` conhece o AsyncStorage e as telas só usam `useNest`, para trocar pelo Firebase no #10 sem mexer nas telas |
+| 2026-11-10 | O ninho salvo tem número de versão (`NEST_VERSION`); o que não for um ninho válido da versão atual é tratado como "sem ninho" e o app mostra o onboarding |
+| 2026-11-10 | Nada é salvo no aparelho antes de o filhote ser criado: os nomes do casal ficam só na memória entre as telas do onboarding |
+| 2026-11-10 | Opção escolhida (espécie, cor) usa `role="radio"` e `aria-checked`, que chegam ao HTML na web; `accessibilityState` não chega. Conferido em teste que renderiza com o React Native Web |
+| 2026-11-10 | Mensagens de erro usam a cor `primaryText` (já com contraste AA), sem criar uma cor de erro no tema; o erro nunca depende só de cor (vem escrito e a borda engrossa) |
 
 ## Perguntas em aberto
 
 - Quem será a ilustradora e qual o orçamento.
+- Onboarding (ticket #5, escolhas provisórias do dev para o dono confirmar): limite de 20 caracteres por nome; o casal pode ter dois nomes iguais; o texto usa "seu par" em vez de "parceiro"; os textos da tela de boas-vindas; o estado do jogo do filhote (necessidades) só é criado no #6, a partir da data de nascimento salva (`bornAt`).
 
 ## Histórico de versões
 

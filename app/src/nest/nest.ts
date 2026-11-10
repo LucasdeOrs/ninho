@@ -1,15 +1,46 @@
 /**
- * O ninho: o casal e o filhote criados no onboarding.
+ * O ninho: o casal, o filhote, o estado do jogo dele e o histórico de cuidados.
  *
- * Funções puras (sem React nem armazenamento): formato dos dados e validação dos nomes.
+ * Funções puras (sem React nem armazenamento): formato dos dados, validação dos nomes e
+ * registro dos cuidados. As regras do jogo vêm todas de `src/game/`; aqui só se guarda o
+ * estado que elas devolvem.
  * Quem salva e lê é `nest-storage.ts`; as telas usam `useNest` (`nest-provider.tsx`).
  */
 
 import { CREATURE_COLORS, SPECIES, type CreatureColor, type Species } from '@/constants/creatures';
-import type { Timestamp } from '@/game';
+import {
+  applyCare,
+  CARE_KINDS,
+  careYield,
+  createPet,
+  GameInputError,
+  NEED_MAX,
+  NEED_MIN,
+  NEEDS,
+  toGameDay,
+  type CareAction,
+  type CareKind,
+  type GameDay,
+  type Needs,
+  type PetState,
+  type StreakState,
+  type Timestamp,
+} from '@/game';
 
-/** Versão do formato salvo. Sobe quando o formato mudar de um jeito incompatível. */
-export const NEST_VERSION = 1;
+/**
+ * Versão do formato salvo. Sobe quando o formato mudar de um jeito incompatível.
+ * - 1: casal e filhote (ticket #5);
+ * - 2: mais o estado do jogo e o histórico de cuidados (ticket #6). Um ninho da versão 1 é
+ *   migrado na leitura (`parseNest`): o filhote continua o mesmo e o estado do jogo nasce
+ *   do `bornAt`.
+ */
+export const NEST_VERSION = 2;
+
+/**
+ * Quantos cuidados o histórico guarda (os mais recentes). A tela só mostra os de hoje; o
+ * limite só impede que o dado salvo cresça para sempre.
+ */
+export const HISTORY_LIMIT = 100;
 
 /** Tamanho máximo de cada nome (o seu, o do par e o do filhote), em caracteres. */
 export const NAME_MAX_LENGTH = 20;
@@ -29,10 +60,22 @@ export type Pet = {
   bornAt: Timestamp;
 };
 
+/** Quem fez um cuidado: quem usa este aparelho (`me`) ou o par (`partner`). */
+export type CaregiverId = keyof Couple;
+
+export const CAREGIVERS: readonly CaregiverId[] = ['me', 'partner'];
+
+/** Um cuidado do histórico. */
+export type CareRecord = CareAction & { by: CaregiverId };
+
 export type Nest = {
   version: typeof NEST_VERSION;
   couple: Couple;
   pet: Pet;
+  /** Estado do jogo do filhote (necessidades, sono, repetição, sequência), de `src/game/`. */
+  game: PetState;
+  /** Cuidados feitos, do mais antigo ao mais recente, no máximo `HISTORY_LIMIT`. */
+  history: CareRecord[];
 };
 
 /** Os três nomes pedidos no onboarding. */
@@ -120,7 +163,51 @@ export function buildNest(couple: Couple, pet: PetChoice, now: Timestamp): Nest 
       color: pet.color,
       bornAt: now,
     },
+    game: createPet(now),
+    history: [],
   };
+}
+
+export type CareResult =
+  | {
+      ok: true;
+      nest: Nest;
+      care: CareRecord;
+      /** Quanto o cuidado rendeu pelo limite contra repetição: 1 = 100%, 0 = nada. */
+      yield: number;
+    }
+  | { ok: false; reason: 'rejected' };
+
+/**
+ * Aplica um cuidado ao ninho em `now`, pelas regras do jogo, e o registra no histórico.
+ * Um cuidado que as regras recusam (`GameInputError`, por exemplo com o relógio do aparelho
+ * atrasado em relação ao último cuidado) devolve `{ ok: false }` sem mudar nada.
+ */
+export function careForPet(
+  nest: Nest,
+  kind: CareKind,
+  by: CaregiverId,
+  now: Timestamp,
+): CareResult {
+  const care: CareRecord = { kind, by, at: now };
+  let game: PetState;
+  let gain: number;
+  try {
+    gain = careYield(nest.game, kind, now);
+    game = applyCare(nest.game, care, now);
+  } catch (error) {
+    if (error instanceof GameInputError) {
+      return { ok: false, reason: 'rejected' };
+    }
+    throw error;
+  }
+  const history = [...nest.history, care].slice(-HISTORY_LIMIT);
+  return { ok: true, nest: { ...nest, game, history }, care, yield: gain };
+}
+
+/** Cuidados do dia do jogo `day` (Brasília), do mais recente ao mais antigo. */
+export function caresOn(history: readonly CareRecord[], day: GameDay): CareRecord[] {
+  return history.filter((care) => toGameDay(care.at) === day).reverse();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -131,10 +218,112 @@ function isValidName(field: NameField, value: unknown): value is string {
   return typeof value === 'string' && validateName(field, value) === null;
 }
 
+function isTimestamp(value: unknown): value is Timestamp {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isCount(value: unknown, min: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min;
+}
+
+function parseNeeds(value: unknown): Needs | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const needs = {} as Needs;
+  for (const need of NEEDS) {
+    const amount = value[need];
+    if (!isTimestamp(amount) || amount < NEED_MIN || amount > NEED_MAX) {
+      return null;
+    }
+    needs[need] = amount;
+  }
+  return needs;
+}
+
+function parseRepeats(value: unknown): PetState['repeats'] | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const repeats: PetState['repeats'] = {};
+  for (const [kind, chain] of Object.entries(value)) {
+    if (
+      !CARE_KINDS.includes(kind as CareKind) ||
+      !isRecord(chain) ||
+      !isTimestamp(chain.startedAt) ||
+      !isCount(chain.count, 1)
+    ) {
+      return null;
+    }
+    repeats[kind as CareKind] = { startedAt: chain.startedAt, count: chain.count };
+  }
+  return repeats;
+}
+
+function parseStreak(value: unknown): StreakState | null {
+  if (!isRecord(value) || !isCount(value.count, 0)) {
+    return null;
+  }
+  const { current } = value;
+  if (current === null) {
+    return { count: value.count, current: null };
+  }
+  if (
+    !isRecord(current) ||
+    !isCount(current.day, Number.MIN_SAFE_INTEGER) ||
+    !Array.isArray(current.caredBy) ||
+    current.caredBy.length === 0 ||
+    !current.caredBy.every((by) => typeof by === 'string' && by !== '')
+  ) {
+    return null;
+  }
+  return { count: value.count, current: { day: current.day, caredBy: [...current.caredBy] } };
+}
+
+function parseGame(value: unknown): PetState | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const needs = parseNeeds(value.needs);
+  const repeats = parseRepeats(value.repeats);
+  const streak = parseStreak(value.streak);
+  const { updatedAt, sleepingUntil } = value;
+  if (
+    needs === null ||
+    repeats === null ||
+    streak === null ||
+    !isTimestamp(updatedAt) ||
+    (sleepingUntil !== null && !isTimestamp(sleepingUntil))
+  ) {
+    return null;
+  }
+  return { needs, updatedAt, sleepingUntil, repeats, streak };
+}
+
+function parseHistory(value: unknown): CareRecord[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const history: CareRecord[] = [];
+  for (const care of value) {
+    if (
+      !isRecord(care) ||
+      !CARE_KINDS.includes(care.kind as CareKind) ||
+      !CAREGIVERS.includes(care.by as CaregiverId) ||
+      !isTimestamp(care.at)
+    ) {
+      return null;
+    }
+    history.push({ kind: care.kind as CareKind, by: care.by as CaregiverId, at: care.at });
+  }
+  return history.slice(-HISTORY_LIMIT);
+}
+
 /**
  * Lê um ninho salvo (texto JSON). Devolve `null` para qualquer coisa que não seja um ninho
- * válido da versão atual (texto corrompido, formato desconhecido, campo faltando): o app
- * volta para o onboarding em vez de travar.
+ * válido (texto corrompido, formato ou versão desconhecidos, campo faltando): o app volta
+ * para o onboarding em vez de travar. Um ninho da versão 1 é migrado para a atual: o
+ * filhote é mantido, com o estado do jogo criado a partir do nascimento e o histórico vazio.
  */
 export function parseNest(raw: string | null): Nest | null {
   if (raw === null) {
@@ -146,7 +335,7 @@ export function parseNest(raw: string | null): Nest | null {
   } catch {
     return null;
   }
-  if (!isRecord(data) || data.version !== NEST_VERSION) {
+  if (!isRecord(data) || (data.version !== 1 && data.version !== NEST_VERSION)) {
     return null;
   }
   const { couple, pet } = data;
@@ -161,11 +350,19 @@ export function parseNest(raw: string | null): Nest | null {
     !isValidName('pet', name) ||
     !SPECIES.includes(species as Species) ||
     !CREATURE_COLORS.includes(color as CreatureColor) ||
-    typeof bornAt !== 'number' ||
-    !Number.isFinite(bornAt)
+    !isTimestamp(bornAt)
   ) {
     return null;
   }
+
+  // Versão 1 (antes do ticket #6): ainda não havia estado do jogo nem histórico.
+  const migrating = data.version === 1;
+  const game = migrating ? createPet(bornAt) : parseGame(data.game);
+  const history = migrating ? [] : parseHistory(data.history);
+  if (game === null || history === null) {
+    return null;
+  }
+
   return {
     version: NEST_VERSION,
     couple: { me: normalizeName(me), partner: normalizeName(partner) },
@@ -175,5 +372,7 @@ export function parseNest(raw: string | null): Nest | null {
       color: color as CreatureColor,
       bornAt,
     },
+    game,
+    history,
   };
 }

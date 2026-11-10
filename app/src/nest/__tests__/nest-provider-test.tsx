@@ -3,7 +3,10 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { NestProvider, useNest } from '@/nest/nest-provider';
 import { loadNest, NEST_STORAGE_KEY, saveNest } from '@/nest/nest-storage';
-import { makeNest } from '@/test-utils/nest';
+import { HOUR_MS } from '@/game';
+import * as nestModule from '@/nest/nest';
+import { careForPet } from '@/nest/nest';
+import { makeNest, TEST_BORN_AT } from '@/test-utils/nest';
 
 /** Monta o provider e espera a leitura do ninho salvo terminar. */
 async function renderNest() {
@@ -99,6 +102,176 @@ describe('<NestProvider />', () => {
 
     expect(result.current).toMatchObject({ loading: true, nest: null });
     expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe('care', () => {
+  const NOW = TEST_BORN_AT + HOUR_MS;
+
+  beforeEach(async () => {
+    await saveNest(makeNest());
+    jest.spyOn(Date, 'now').mockReturnValue(NOW);
+  });
+
+  test('applies a care now, saves it and delivers the new nest', async () => {
+    const { result } = await renderNest();
+    const expected = careForPet(makeNest(), 'feed', 'partner', NOW);
+    if (!expected.ok) throw new Error('cuidado recusado');
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.care('feed', 'partner');
+    });
+
+    expect(outcome).toEqual({
+      ok: true,
+      nest: expected.nest,
+      care: { kind: 'feed', by: 'partner', at: NOW },
+      yield: 1,
+    });
+    expect(result.current.nest).toEqual(expected.nest);
+    expect(await loadNest()).toEqual(expected.nest);
+  });
+
+  test('applies cares asked in a row one after the other, without losing any', async () => {
+    const { result } = await renderNest();
+
+    let outcomes: unknown[] = [];
+    await act(async () => {
+      outcomes = await Promise.all([
+        result.current.care('play', 'me'),
+        result.current.care('play', 'partner'),
+        result.current.care('play', 'me'),
+      ]);
+    });
+
+    expect(outcomes.map((o) => (o as { yield: number }).yield)).toEqual([1, 0.5, 0.25]);
+    expect(result.current.nest?.history).toHaveLength(3);
+    expect((await loadNest())?.history).toHaveLength(3);
+  });
+
+  test('reports a care the game rules reject and changes nothing', async () => {
+    const { result } = await renderNest();
+    await act(() => result.current.care('feed', 'me'));
+    const before = result.current.nest;
+    // Relógio do aparelho voltou uma hora.
+    jest.spyOn(Date, 'now').mockReturnValue(NOW - HOUR_MS);
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.care('feed', 'me');
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: 'rejected' });
+    expect(result.current.nest).toBe(before);
+  });
+
+  test('reports a care that could not be saved and changes nothing', async () => {
+    const { result } = await renderNest();
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('cheio'));
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.care('bathe', 'me');
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: 'not-saved' });
+    expect(result.current.nest).toEqual(makeNest());
+    expect(await loadNest()).toEqual(makeNest());
+  });
+
+  test('keeps working after a care that could not be saved', async () => {
+    const { result } = await renderNest();
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('cheio'));
+    await act(() => result.current.care('bathe', 'me'));
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.care('bathe', 'me');
+    });
+
+    expect(outcome).toMatchObject({
+      ok: true,
+      care: { kind: 'bathe', by: 'me', at: NOW },
+      yield: 1,
+    });
+  });
+
+  test('turns an unexpected error into a result, without rejecting, and keeps working', async () => {
+    const { result } = await renderNest();
+    jest.spyOn(nestModule, 'careForPet').mockImplementationOnce(() => {
+      throw new TypeError('inesperado');
+    });
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.care('feed', 'me');
+    });
+    expect(outcome).toEqual({ ok: false, reason: 'failed' });
+    expect(result.current.nest).toEqual(makeNest());
+
+    await act(async () => {
+      outcome = await result.current.care('feed', 'me');
+    });
+    expect(outcome).toMatchObject({ ok: true, yield: 1 });
+  });
+
+  test('a reset asked while a care is still saving wins: the nest does not come back', async () => {
+    const { result } = await renderNest();
+    let finishSave: () => void = () => {};
+    const setItem = AsyncStorage.setItem;
+    jest.spyOn(AsyncStorage, 'setItem').mockImplementationOnce(
+      (key, value) =>
+        new Promise<void>((resolve) => {
+          finishSave = () => setItem(key, value).then(resolve);
+        }),
+    );
+
+    let careDone: Promise<unknown> = Promise.resolve();
+    let resetDone: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      careDone = result.current.care('feed', 'me');
+      resetDone = result.current.resetNest();
+    });
+    await act(async () => {
+      finishSave();
+      await careDone;
+      await resetDone;
+    });
+
+    expect(result.current.nest).toBeNull();
+    expect(await loadNest()).toBeNull();
+  });
+
+  test('a care asked after a failed creation still runs', async () => {
+    await AsyncStorage.clear();
+    const { result } = await renderNest();
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('cheio'));
+
+    await act(async () => {
+      await expect(result.current.createNest(makeNest())).rejects.toThrow('cheio');
+    });
+    await act(() => result.current.createNest(makeNest()));
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.care('play', 'partner');
+    });
+
+    expect(outcome).toMatchObject({ ok: true });
+    expect((await loadNest())?.history).toHaveLength(1);
+  });
+
+  test('refuses a care when there is no nest', async () => {
+    await AsyncStorage.clear();
+    const { result } = await renderNest();
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.care('feed', 'me');
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: 'rejected' });
+    expect(result.current.nest).toBeNull();
   });
 });
 

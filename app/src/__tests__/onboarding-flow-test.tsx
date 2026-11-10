@@ -10,6 +10,7 @@ import WelcomeScreen from '@/app/onboarding/index';
 import PetScreen from '@/app/onboarding/pet';
 import { COLOR_LABELS, SPECIES_LABELS } from '@/constants/creature-labels';
 import { CREATURE_COLORS, SPECIES } from '@/constants/creatures';
+import { createPet } from '@/game';
 import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE, NEST_VERSION } from '@/nest/nest';
 import { loadNest, NEST_STORAGE_KEY, saveNest } from '@/nest/nest-storage';
 import { makeNest } from '@/test-utils/nest';
@@ -314,6 +315,8 @@ describe('creating the pet', () => {
       version: NEST_VERSION,
       couple: { me: 'Ana', partner: 'Lucas' },
       pet: { name: 'Bolinha', species: 'sprout', color: 'sky', bornAt: NOW },
+      game: createPet(NOW),
+      history: [],
     });
   });
 

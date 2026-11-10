@@ -2,7 +2,6 @@ import {
   CARE_GAIN,
   CARE_NEED,
   CARE_RESCUE_FLOOR,
-  CRITICAL_NEED_BELOW,
   INITIAL_NEEDS,
   PLAY_ENERGY_COST,
   PLAY_ENERGY_FLOOR,
@@ -10,7 +9,7 @@ import {
   REPEAT_WINDOW_MINUTES,
 } from './config';
 import { deriveMood } from './mood';
-import { advanceTo, clampNeed, sleepEnd } from './needs';
+import { advanceTo, clampNeed, isNeedCritical, sleepEnd } from './needs';
 import { bothCaredOn, EMPTY_STREAK, recordCare, streakOn } from './streak';
 import { assertNotInFuture, assertTimestamp, GameInputError, MINUTE_MS, toGameDay } from './time';
 import type { CareAction, CareKind, PetState, PetView, RepeatChain, Timestamp } from './types';
@@ -40,6 +39,19 @@ function nextRepeat(
   return { multiplier: REPEAT_MULTIPLIERS[index], chain: next };
 }
 
+/**
+ * Quanto o cuidado `kind` renderia em `at` pelo limite contra repetição: 1 = 100%, 0 = nada
+ * (ver `REPEAT_MULTIPLIERS`). Dormir não tem esse limite e rende sempre 1. Serve para a tela
+ * avisar, antes ou depois de aplicar, que um cuidado repetido rendeu menos ou não rendeu nada.
+ */
+export function careYield(state: PetState, kind: CareKind, at: Timestamp): number {
+  assertTimestamp(at, 'Instante do cuidado');
+  if (kind === 'sleep') {
+    return 1;
+  }
+  return nextRepeat(state.repeats[kind], at).multiplier;
+}
+
 function applyEffect(state: PetState, kind: CareKind, at: Timestamp): PetState {
   const asleep = state.sleepingUntil !== null;
 
@@ -63,7 +75,7 @@ function applyEffect(state: PetState, kind: CareKind, at: Timestamp): PetState {
   const need = CARE_NEED[kind];
   const current = state.needs[need];
   let value = current + CARE_GAIN[kind] * multiplier;
-  if (current < CRITICAL_NEED_BELOW) {
+  if (isNeedCritical(current)) {
     value = Math.max(value, CARE_RESCUE_FLOOR);
   }
   const needs = { ...state.needs, [need]: clampNeed(value) };

@@ -1,5 +1,6 @@
 import {
   AWAKE_DECAY_PER_HOUR,
+  CRITICAL_NEED_BELOW,
   NAP_MAX_HOURS,
   NEED_MAX,
   NEED_MIN,
@@ -12,6 +13,15 @@ import { NEEDS, type Needs, type PetState, type Timestamp } from './types';
 
 export function clampNeed(value: number): number {
   return Math.min(NEED_MAX, Math.max(NEED_MIN, value));
+}
+
+/**
+ * Necessidade crítica: abaixo de `CRITICAL_NEED_BELOW` (estrito). É o que decide o humor da
+ * necessidade, o socorro do cuidado e a necessidade "baixa" na tela. Use o valor exato, não o
+ * arredondado para mostrar.
+ */
+export function isNeedCritical(value: number): boolean {
+  return value < CRITICAL_NEED_BELOW;
 }
 
 /**

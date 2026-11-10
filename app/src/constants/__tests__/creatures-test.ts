@@ -1,6 +1,7 @@
 import {
   COLOR_LABELS,
   creatureDescription,
+  creatureLook,
   MOOD_LABELS,
   SPECIES_LABELS,
 } from '@/constants/creature-labels';
@@ -59,6 +60,11 @@ describe('creature labels', () => {
 
   test('describes a creature by species and mood', () => {
     expect(creatureDescription('sprout', 'hungry')).toBe('Pingo, com fome');
+  });
+
+  test('describes how a pet looks by species and color', () => {
+    expect(creatureLook('sprout', 'sky')).toBe('Pingo, cor Céu');
+    expect(creatureLook('horn', 'cotton')).toBe('Dengo, cor Algodão-doce');
   });
 });
 

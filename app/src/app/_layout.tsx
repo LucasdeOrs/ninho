@@ -9,16 +9,28 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo } from 'react';
 
-import { Fonts } from '@/constants/theme';
 import { useHydrated } from '@/hooks/use-hydrated';
+import { useStackScreenOptions } from '@/hooks/use-stack-screen-options';
 import { useTheme } from '@/hooks/use-theme';
+import { NestProvider, useNest } from '@/nest/nest-provider';
 import { isAppReady } from '@/utils/app-ready';
 
-// Segura a splash até a fonte carregar.
+// Segura a splash até a fonte carregar e o ninho salvo ser lido.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  return (
+    <NestProvider>
+      <RootNavigator />
+    </NestProvider>
+  );
+}
+
+function RootNavigator() {
   const { scheme, colors } = useTheme();
+  const screenOptions = useStackScreenOptions();
+  const { loading: nestLoading, nest } = useNest();
+  const hasNest = nest !== null;
   const hydrated = useHydrated();
   const [fontsLoaded, fontError] = useFonts({
     Nunito_400Regular,
@@ -26,7 +38,7 @@ export default function RootLayout() {
     Nunito_700Bold,
     Nunito_800ExtraBold,
   });
-  const ready = isAppReady({ hydrated, fontsLoaded, fontError });
+  const ready = isAppReady({ hydrated, fontsLoaded, fontError, nestLoaded: !nestLoading });
 
   useEffect(() => {
     // Fundo da janela nativa (aparece atrás das telas e nas transições) no tema atual.
@@ -62,15 +74,14 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: colors.background },
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.text,
-          headerTitleStyle: { fontFamily: Fonts.bold },
-          headerShadowVisible: false,
-        }}>
-        <Stack.Screen name="index" options={{ title: 'Ninho', headerShown: false }} />
+      <Stack screenOptions={screenOptions}>
+        {/* Quem já criou o filhote vai direto para ele; quem não criou só vê o onboarding. */}
+        <Stack.Protected guard={hasNest}>
+          <Stack.Screen name="index" options={{ title: 'Ninho', headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!hasNest}>
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        </Stack.Protected>
         {/* Telas de desenvolvimento: fora do ar no app publicado. */}
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="dev/creatures" options={{ title: 'Galeria de criaturas' }} />

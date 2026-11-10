@@ -54,21 +54,40 @@ export type CareFeedback = {
   asleep: boolean;
 };
 
-/** Mensagem mostrada depois de um cuidado aceito, avisando quando ele rendeu menos ou nada. */
-export function careFeedbackMessage({ kind, who, pet, yield: gain, asleep }: CareFeedback): string {
+/**
+ * Tom do retorno: `success` quando o cuidado mudou o filhote, `neutral` quando foi aceito mas
+ * não mudou nada (repetição que rendeu 0%, pôr para dormir sem sono), `problem` quando não foi
+ * registrado.
+ */
+export type FeedbackTone = 'success' | 'neutral' | 'problem';
+
+/**
+ * Retorno de um cuidado aceito: a mensagem (avisando quando rendeu menos ou nada) e o tom. Só
+ * lê o que as regras do jogo devolveram (`careYield`, e se o filhote dorme depois).
+ */
+export function careFeedback({ kind, who, pet, yield: gain, asleep }: CareFeedback): {
+  message: string;
+  tone: FeedbackTone;
+} {
   if (kind === 'sleep') {
     return asleep
-      ? `${careSentence(kind, who, pet)}.`
-      : `${who} tentou pôr ${pet} para dormir, mas ${pet} não estava com sono.`;
+      ? { message: `${careSentence(kind, who, pet)}.`, tone: 'success' }
+      : {
+          message: `${who} tentou pôr ${pet} para dormir, mas ${pet} não estava com sono.`,
+          tone: 'neutral',
+        };
   }
   const done = `${careSentence(kind, who, pet)}.`;
   if (gain === 0) {
-    return `${done} ${pet} ${REPEAT_REASONS[kind]}, então desta vez não fez diferença. Tente de novo daqui a pouco.`;
+    return {
+      message: `${done} ${pet} ${REPEAT_REASONS[kind]}, então desta vez não fez diferença. Tente de novo daqui a pouco.`,
+      tone: 'neutral',
+    };
   }
   if (gain < 1) {
-    return `${done} Como foi repetido logo em seguida, rendeu menos.`;
+    return { message: `${done} Como foi repetido logo em seguida, rendeu menos.`, tone: 'success' };
   }
-  return done;
+  return { message: done, tone: 'success' };
 }
 
 /** Cuidado recusado pelas regras do jogo (em geral, data ou hora do aparelho errada). */
@@ -77,6 +96,9 @@ export const CARE_REJECTED_MESSAGE =
 
 /** O aparelho não conseguiu gravar o cuidado. */
 export const CARE_NOT_SAVED_MESSAGE = 'Não deu para salvar o cuidado no aparelho. Tente de novo.';
+
+/** Erro inesperado ao registrar o cuidado. */
+export const CARE_FAILED_MESSAGE = 'Algo deu errado com este cuidado. Tente de novo.';
 
 /** Como o filhote está, por exemplo "Bolinha está com fome" ou "Bolinha está dormindo". */
 export function moodSentence(pet: string, mood: Mood, asleep: boolean): string {

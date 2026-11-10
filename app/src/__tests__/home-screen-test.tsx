@@ -3,14 +3,26 @@ import { AccessibilityInfo, Platform } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import HomeScreen from '@/app/index';
-import { CARE_NOT_SAVED_MESSAGE, CARE_REJECTED_MESSAGE } from '@/constants/care-labels';
+import { useHop } from '@/components/creature/use-creature-animation';
+import {
+  CARE_FAILED_MESSAGE,
+  CARE_NOT_SAVED_MESSAGE,
+  CARE_REJECTED_MESSAGE,
+} from '@/constants/care-labels';
 import { applyCare, HOUR_MS, MINUTE_MS, type PetState } from '@/game';
 import { NOW_REFRESH_MS } from '@/hooks/use-now';
+import * as nestModule from '@/nest/nest';
 import type { CareRecord } from '@/nest/nest';
 import { NestProvider } from '@/nest/nest-provider';
 import { loadNest, saveNest } from '@/nest/nest-storage';
 import { brt, needs } from '@/test-utils/game';
 import { makeNest, TEST_BORN_AT } from '@/test-utils/nest';
+
+// O pulinho de verdade, mas com as chamadas registradas: o teste confere quando a tela pede um pulo.
+jest.mock('@/components/creature/use-creature-animation', () => {
+  const actual = jest.requireActual('@/components/creature/use-creature-animation');
+  return { ...actual, useHop: jest.fn(actual.useHop) };
+});
 
 const GALLERY_BUTTON = 'Galeria de criaturas (dev)';
 const RESET_BUTTON = 'Recomeçar o onboarding (dev)';
@@ -275,6 +287,88 @@ describe('<HomeScreen />: cares', () => {
 
     expect(await screen.findByText('Ana alimentou Bolinha.')).toBeTruthy();
     expect(screen.queryByText(CARE_NOT_SAVED_MESSAGE)).toBeNull();
+  });
+});
+
+describe('<HomeScreen />: feedback tone and reaction', () => {
+  /** Valor de `trigger` da última chamada do pulinho: muda uma vez a cada pulo. */
+  function hopTrigger(): number {
+    return jest.mocked(useHop).mock.lastCall![1];
+  }
+
+  test('a care that changed the pet is green and makes it hop', async () => {
+    await renderHome();
+    const before = hopTrigger();
+
+    await press('Alimentar');
+
+    await screen.findByText('Ana alimentou Bolinha.');
+    expect(screen.getByTestId('care-feedback-success')).toBeTruthy();
+    expect(hopTrigger()).toBe(before + 1);
+  });
+
+  test('a repetition that made no difference is neutral and does not hop', async () => {
+    await saveNest(makeNest({ game: gameWith(needs(50, 50, 10, 80)) }));
+    await renderHome();
+    for (let i = 0; i < 3; i++) {
+      await press('Brincar');
+    }
+    await screen.findByText(/rendeu menos/);
+    const before = hopTrigger();
+
+    await press('Brincar');
+
+    await screen.findByText(/desta vez não fez diferença/);
+    expect(screen.getByTestId('care-feedback-neutral')).toBeTruthy();
+    expect(hopTrigger()).toBe(before);
+  });
+
+  test('putting to sleep a pet with full energy is neutral and does not hop', async () => {
+    await saveNest(makeNest({ game: gameWith(needs(80, 80, 80, 100)) }));
+    await renderHome();
+    const before = hopTrigger();
+
+    await press('Pôr para dormir');
+
+    await screen.findByText(/não estava com sono/);
+    expect(screen.getByTestId('care-feedback-neutral')).toBeTruthy();
+    expect(hopTrigger()).toBe(before);
+  });
+
+  test('a care that was not registered is a problem and does not hop', async () => {
+    await renderHome();
+    const before = hopTrigger();
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('cheio'));
+
+    await press('Alimentar');
+
+    await screen.findByText(CARE_NOT_SAVED_MESSAGE);
+    expect(screen.getByTestId('care-feedback-problem')).toBeTruthy();
+    expect(hopTrigger()).toBe(before);
+  });
+
+  test('explains an unexpected error instead of failing silently', async () => {
+    await renderHome();
+    jest.spyOn(nestModule, 'careForPet').mockImplementationOnce(() => {
+      throw new TypeError('inesperado');
+    });
+
+    await press('Alimentar');
+
+    expect(await screen.findByText(CARE_FAILED_MESSAGE)).toBeTruthy();
+    expect(screen.getByTestId('care-feedback-problem')).toBeTruthy();
+  });
+
+  test('rebuilds the message when it repeats, so the screen reader announces it again', async () => {
+    await renderHome();
+    await press('Alimentar');
+    const first = await screen.findByTestId('care-feedback-success');
+
+    clock = BORN + 2 * HOUR_MS; // fora da janela de repetição: mesmo texto
+    await press('Alimentar');
+
+    await waitFor(() => expect(screen.getByTestId('care-feedback-success')).not.toBe(first));
+    expect(screen.getAllByText('Ana alimentou Bolinha.')).toHaveLength(1);
   });
 });
 

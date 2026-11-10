@@ -10,15 +10,17 @@ import { Creature } from '@/components/creature/creature';
 import { NeedBar } from '@/components/need-bar';
 import { Screen } from '@/components/screen';
 import {
+  CARE_FAILED_MESSAGE,
   CARE_LABELS,
   CARE_NOT_SAVED_MESSAGE,
   CARE_REJECTED_MESSAGE,
-  careFeedbackMessage,
+  careFeedback,
   careSentence,
   moodSentence,
   NEED_LABELS,
   needValueText,
   streakText,
+  type FeedbackTone,
 } from '@/constants/care-labels';
 import { creatureLook } from '@/constants/creature-labels';
 import { Radius, Spacing } from '@/constants/theme';
@@ -39,7 +41,21 @@ import { useNest } from '@/nest/nest-provider';
 
 const CREATURE_SIZE = 176;
 
-type Feedback = { ok: boolean; message: string };
+type Feedback = {
+  tone: FeedbackTone;
+  message: string;
+  /**
+   * Muda a cada retorno: o texto é montado de novo e o leitor de tela anuncia mesmo quando a
+   * mensagem se repete (dois "Ana alimentou Bolinha." seguidos).
+   */
+  id: number;
+};
+
+const FAILURE_MESSAGES = {
+  rejected: CARE_REJECTED_MESSAGE,
+  'not-saved': CARE_NOT_SAVED_MESSAGE,
+  failed: CARE_FAILED_MESSAGE,
+} as const;
 
 /**
  * Tela do filhote: o humor atual, as 4 necessidades, os cuidados, a sequência do casal e o
@@ -66,36 +82,32 @@ export default function HomeScreen() {
   const todayCares = caresOn(history, today);
   const by: CaregiverId = __DEV__ ? caregiver : 'me';
 
-  const show = (next: Feedback) => {
-    setFeedback(next);
+  const show = (tone: FeedbackTone, message: string) => {
+    setFeedback((previous) => ({ tone, message, id: (previous?.id ?? 0) + 1 }));
     // No iOS, a mudança de texto não é anunciada sozinha (`aria-live` vale para Android e web).
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(next.message);
+      AccessibilityInfo.announceForAccessibility(message);
     }
   };
 
   const onCare = async (kind: CareKind) => {
     const outcome = await care(kind, by);
     if (!outcome.ok) {
-      show({
-        ok: false,
-        message: outcome.reason === 'rejected' ? CARE_REJECTED_MESSAGE : CARE_NOT_SAVED_MESSAGE,
-      });
+      show('problem', FAILURE_MESSAGES[outcome.reason]);
       return;
     }
-    if (outcome.yield > 0) {
+    const { message, tone } = careFeedback({
+      kind,
+      who: couple[by],
+      pet: pet.name,
+      yield: outcome.yield,
+      asleep: viewPet(outcome.nest.game, outcome.care.at).asleep,
+    });
+    // O pulinho só quando o cuidado mudou alguma coisa no filhote.
+    if (tone === 'success') {
       setReaction((count) => count + 1);
     }
-    show({
-      ok: true,
-      message: careFeedbackMessage({
-        kind,
-        who: couple[by],
-        pet: pet.name,
-        yield: outcome.yield,
-        asleep: viewPet(outcome.nest.game, outcome.care.at).asleep,
-      }),
-    });
+    show(tone, message);
   };
 
   return (
@@ -161,11 +173,22 @@ export default function HomeScreen() {
         <View testID="care-feedback" role="status" aria-live="polite">
           {feedback !== null && (
             <View
+              key={feedback.id}
+              testID={`care-feedback-${feedback.tone}`}
               style={[
                 styles.feedback,
-                { backgroundColor: feedback.ok ? colors.success : colors.surfaceMuted },
+                feedback.tone === 'success'
+                  ? { backgroundColor: colors.success }
+                  : { backgroundColor: colors.surfaceMuted },
+                // O problema não depende só de cor: a mensagem explica e a borda marca.
+                feedback.tone === 'problem' && [
+                  styles.feedbackProblem,
+                  { borderColor: colors.primaryText },
+                ],
               ]}>
-              <AppText color={feedback.ok ? 'onSuccess' : 'text'}>{feedback.message}</AppText>
+              <AppText color={feedback.tone === 'success' ? 'onSuccess' : 'text'}>
+                {feedback.message}
+              </AppText>
             </View>
           )}
         </View>
@@ -247,6 +270,9 @@ const styles = StyleSheet.create({
   feedback: {
     borderRadius: Radius.md,
     padding: Spacing.md,
+  },
+  feedbackProblem: {
+    borderWidth: 2,
   },
   historyRow: {
     flexDirection: 'row',

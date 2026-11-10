@@ -2,7 +2,8 @@ import {
   CARE_LABELS,
   CARE_NOT_SAVED_MESSAGE,
   CARE_REJECTED_MESSAGE,
-  careFeedbackMessage,
+  CARE_FAILED_MESSAGE,
+  careFeedback,
   careSentence,
   moodSentence,
   NEED_LABELS,
@@ -39,19 +40,21 @@ describe('care labels', () => {
   });
 });
 
-describe('careFeedbackMessage', () => {
+describe('careFeedback', () => {
   const base = { who: 'Lucas', pet: 'Bolinha', asleep: false };
 
   test('just says what was done when the care gave 100%', () => {
-    expect(careFeedbackMessage({ ...base, kind: 'feed', yield: 1 })).toBe(
-      'Lucas alimentou Bolinha.',
-    );
+    expect(careFeedback({ ...base, kind: 'feed', yield: 1 })).toEqual({
+      message: 'Lucas alimentou Bolinha.',
+      tone: 'success',
+    });
   });
 
   test.each([0.5, 0.25])('says a repeated care gave less (%p)', (gain) => {
-    expect(careFeedbackMessage({ ...base, kind: 'bathe', yield: gain })).toBe(
-      'Lucas deu banho em Bolinha. Como foi repetido logo em seguida, rendeu menos.',
-    );
+    expect(careFeedback({ ...base, kind: 'bathe', yield: gain })).toEqual({
+      message: 'Lucas deu banho em Bolinha. Como foi repetido logo em seguida, rendeu menos.',
+      tone: 'success',
+    });
   });
 
   test.each([
@@ -61,26 +64,30 @@ describe('careFeedbackMessage', () => {
   ] as [CareKind, string][])(
     'explains a repetition of %s that made no difference',
     (kind, start) => {
-      expect(careFeedbackMessage({ ...base, kind, yield: 0 })).toBe(
-        `${start}, então desta vez não fez diferença. Tente de novo daqui a pouco.`,
-      );
+      expect(careFeedback({ ...base, kind, yield: 0 })).toEqual({
+        message: `${start}, então desta vez não fez diferença. Tente de novo daqui a pouco.`,
+        tone: 'neutral',
+      });
     },
   );
 
   test('says the pet went to sleep', () => {
-    expect(careFeedbackMessage({ ...base, kind: 'sleep', yield: 1, asleep: true })).toBe(
-      'Lucas pôs Bolinha para dormir.',
-    );
+    expect(careFeedback({ ...base, kind: 'sleep', yield: 1, asleep: true })).toEqual({
+      message: 'Lucas pôs Bolinha para dormir.',
+      tone: 'success',
+    });
   });
 
   test('says the pet did not want to sleep', () => {
-    expect(careFeedbackMessage({ ...base, kind: 'sleep', yield: 1, asleep: false })).toBe(
-      'Lucas tentou pôr Bolinha para dormir, mas Bolinha não estava com sono.',
-    );
+    expect(careFeedback({ ...base, kind: 'sleep', yield: 1, asleep: false })).toEqual({
+      message: 'Lucas tentou pôr Bolinha para dormir, mas Bolinha não estava com sono.',
+      tone: 'neutral',
+    });
   });
 
   test('has clear messages for a refused care', () => {
     expect(CARE_REJECTED_MESSAGE).toContain('data e a hora do aparelho');
+    expect(CARE_FAILED_MESSAGE).toBe('Algo deu errado com este cuidado. Tente de novo.');
     expect(CARE_NOT_SAVED_MESSAGE).toBe(
       'Não deu para salvar o cuidado no aparelho. Tente de novo.',
     );

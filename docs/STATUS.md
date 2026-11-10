@@ -3,7 +3,7 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-10, release `v0.5.0` (ticket #5, onboarding local do casal)
+**Última atualização:** 2026-11-10, ticket #6 (tela do filhote com cuidados e histórico)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
 **Versão em `master`:** `v0.5.0`
 
@@ -15,14 +15,20 @@
 - Tema visual em `app/src/constants/theme.ts`: paleta pastel quente (rosa-pêssego principal, lilás de apoio, verde-menta para estados positivos), fundo creme no claro e roxo quente no escuro, todos os pares de texto com contraste AA conferido em teste
 - Fonte Nunito (regular, semibold, bold, extrabold) via `@expo-google-fonts/nunito`, com a splash segurando até carregar
 - Fundo da splash (claro e escuro, vale a partir do próximo build nativo) e da primeira pintura na web no tema do aparelho, sem "flash claro" no tema escuro
-- Componentes base `AppText`, `Button`, `Card`, `TextField` (campo de texto com rótulo e mensagem de erro), `ChoiceGroup` (escolha única, anunciada como grupo de rádio no celular e na web) `Screen` (moldura das telas: área segura, rolagem e largura máxima) e `HeaderBackButton` (botão voltar do cabeçalho, anunciado como "Voltar"), com rótulo de acessibilidade e área de toque de 44 pt
+- Componentes base `AppText`, `Button`, `Card`, `TextField` (campo de texto com rótulo e mensagem de erro), `ChoiceGroup` (escolha única, anunciada como grupo de rádio no celular e na web) `Screen` (moldura das telas: área segura, rolagem e largura máxima), `HeaderBackButton` (botão voltar do cabeçalho, anunciado como "Voltar") e `NeedBar` (barra de necessidade anunciada como barra de progresso, com nome e valor, também na web), com rótulo de acessibilidade e área de toque de 44 pt
 - Onboarding local em 3 telas: boas-vindas com a proposta do app, nomes do casal e criação do filhote (espécie, cor e nome, com prévia ao vivo). Os nomes são aparados, obrigatórios e têm no máximo 20 caracteres (`NAME_MAX_LENGTH`), com mensagens em português
-- O ninho (casal e filhote) fica salvo no aparelho com AsyncStorage, atrás da camada `app/src/nest/` (as telas só usam `useNest`). Dado salvo corrompido ou em formato desconhecido não trava o app: volta para o onboarding
-- Tela provisória do filhote (`/`): mostra o filhote criado, o nome dele e os nomes do casal. Ainda sem cuidados, humor calculado ou histórico (ticket #6)
+- O ninho (casal, filhote, estado do jogo e histórico de cuidados) fica salvo no aparelho com AsyncStorage, atrás da camada `app/src/nest/` (as telas só usam `useNest`). Formato salvo na versão 2 (`NEST_VERSION`); um ninho da versão 1 (criado na v0.5.0) é migrado na leitura sem perder o filhote: o estado do jogo nasce do `bornAt` e o histórico começa vazio. Dado salvo corrompido ou em formato desconhecido não trava o app: volta para o onboarding
+- Tela do filhote (`/`): o filhote em destaque com a expressão do humor atual e uma frase ("Bolinha está com fome", "Bolinha está dormindo"), as 4 barras de necessidade (fome, limpeza, diversão, energia; valor arredondado para baixo e "baixa" escrito abaixo de 25), os 4 botões de cuidado (alimentar, dar banho, brincar, pôr para dormir) com retorno em português e um pulinho do filhote, a sequência do casal ("3 dias seguidos", "Vocês dois cuidaram hoje.") e o histórico de hoje (hora, quem e o quê, do mais recente ao mais antigo). Tudo vem das regras de `app/src/game/` (pela camada `nest`), sem número de jogo na tela
+- Humor e barras recalculados com o relógio: a cada 30 s com a tela aberta e quando o app volta do segundo plano (`useNow`)
+- Retorno dos cuidados: cuidado repetido que rendeu menos ou nada (limite contra repetição), pôr para dormir sem sono, cuidado recusado pelas regras (relógio do aparelho atrasado) e falha ao salvar têm mensagem própria em português, sem travar a tela. A mensagem é anunciada pelo leitor de tela (`aria-live` na web e no Android, `announceForAccessibility` no iOS)
+- Cuidados tocados em sequência rápida são aplicados um depois do outro, na ordem, sem um apagar o outro
+- O histórico guarda os 100 cuidados mais recentes (`HISTORY_LIMIT`); a tela mostra só os do dia de hoje em Brasília, com a hora de Brasília
+- O pulinho de reação ao cuidado segue a regra das outras animações: desligado quando o aparelho pede para reduzir movimento
 - Criaturas próprias em SVG (`react-native-svg`): componente `<Creature species color mood size />` com 3 espécies de silhuetas diferentes (Pufe, Pingo e Dengo; no código `puff`, `sprout`, `horn`), 6 cores pastel cada e expressões para os 6 humores (feliz, tranquilo, triste, com fome, com sono, sujinho). Respiração e piscada sutis com Reanimated, desligadas quando o aparelho pede para reduzir movimento. Nomes em português em `app/src/constants/creature-labels.ts`
-- Regras do jogo em `app/src/game/` (TypeScript puro, sem React nem Expo, pronto para as Cloud Functions): 4 necessidades de 0 a 100 que caem com o tempo (calculado por timestamps, funciona com o app fechado), 4 cuidados com limite contra repetição, sono que recupera energia ao longo de horas (e cochilo sozinho de até 3 h quando a energia acaba pela queda natural), humor derivado das necessidades com bônus do casal, sequência de dias do casal no fuso de Brasília. O filhote nunca morre: o pior estado é "triste". Todos os números em `app/src/game/config.ts`; cobertura de testes de 100% exigida nessa pasta; simulação de 3 dias em `app/src/game/__tests__/__snapshots__/simulation-test.ts.snap`
+- Regras do jogo em `app/src/game/` (TypeScript puro, sem React nem Expo, pronto para as Cloud Functions): 4 necessidades de 0 a 100 que caem com o tempo (calculado por timestamps, funciona com o app fechado), 4 cuidados com limite contra repetição, sono que recupera energia ao longo de horas (e cochilo sozinho de até 3 h quando a energia acaba pela queda natural), humor derivado das necessidades com bônus do casal, sequência de dias do casal no fuso de Brasília. O filhote nunca morre: o pior estado é "triste". `careYield` diz quanto um cuidado renderia pelo limite contra repetição e `formatGameTime` dá a hora de Brasília. Todos os números em `app/src/game/config.ts`; cobertura de testes de 100% exigida nessa pasta; simulação de 3 dias em `app/src/game/__tests__/__snapshots__/simulation-test.ts.snap`
 - Galeria de criaturas só para desenvolvimento em `/dev/creatures` (botão "Galeria de criaturas (dev)" na tela de boas-vindas e na tela do filhote, ou `http://localhost:8081/dev/creatures` na web); some no app publicado (`__DEV__`)
 - Botão "Recomeçar o onboarding (dev)" na tela do filhote, só em desenvolvimento: apaga o ninho salvo para refazer o onboarding
+- Alternância "Quem está cuidando (dev)" na tela do filhote, só em desenvolvimento: escolhe se o cuidado é de quem usa o aparelho ou do par, para simular o casal num aparelho só. No app publicado, todo cuidado é de quem usa o aparelho
 - Fluxo de trabalho, modelos de ticket e PR, e os agentes `dev`, `revisor` e `tester`
 - Verificação de qualidade em `app/`: `npm run lint` (ESLint do Expo), `npm run typecheck` (`tsc --noEmit`), `npm test` (Jest com `jest-expo` e React Native Testing Library), `npm run format` e `npm run format:check` (Prettier)
 - CI no GitHub Actions (`.github/workflows/ci.yml`) rodando lint, typecheck, format:check e testes em todo PR para `dev` e `master`
@@ -36,7 +42,6 @@ Nenhum ticket em andamento.
 
 | # | Ticket | Tipo | Depende de |
 | --- | --- | --- | --- |
-| 6 | Tela do filhote com os 4 cuidados, humor e histórico de quem cuidou (dados locais) | feat | 5 |
 | 7 | Configurar Firebase (precisa da conta Google do dono) | chore | 6 |
 | 8 | Login com Google, Apple e e-mail | feat | 7 |
 | 9 | Convite do parceiro por link | feat | 8 |
@@ -45,7 +50,7 @@ Nenhum ticket em andamento.
 | 12 | Evolução em 3 fases | feat | 10 |
 | 13 | Card de marco para os stories | feat | 12 |
 
-Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já foram entregues o #1 (qualidade e CI), o #2 (tema visual), o #3 (criaturas em SVG), o #4 (regras do jogo) e o #5 (onboarding local).
+Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já foram entregues o #1 (qualidade e CI), o #2 (tema visual), o #3 (criaturas em SVG), o #4 (regras do jogo), o #5 (onboarding local) e o #6 (tela do filhote).
 
 ## Fluxos principais já entregues (para regressão do tester)
 
@@ -53,7 +58,9 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 2. Tema claro e escuro: a tela segue o tema do aparelho, sem flash de cor clara no escuro e sem rolagem horizontal.
 3. Onboarding: "Começar", informar os dois nomes, escolher espécie, cor e nome do filhote (a prévia muda a cada escolha) e "Criar filhote" leva à tela do filhote. Campos vazios, só com espaços ou com mais de 20 caracteres mostram mensagem em português e não avançam.
 4. Reabrir o app (ou recarregar a página) depois de criar o filhote: vai direto para a tela do filhote, sem passar pelo onboarding.
-5. Galeria de criaturas (só em desenvolvimento): as 3 espécies em todos os humores e cores, em 64 e 96 px, com respiração e piscada; os botões de cor trocam todas as criaturas.
+5. Tela do filhote: as 4 barras com o valor, os 4 cuidados com retorno em português e o pulinho do filhote; repetir o mesmo cuidado em seguida avisa que rendeu menos e depois que não fez diferença; a sequência e o histórico de hoje (hora, quem, o quê). Em desenvolvimento, a alternância "Quem está cuidando (dev)" faz o cuidado ser do par, e com os dois cuidando aparece "Vocês dois cuidaram hoje.". Recarregar a página mantém tudo.
+6. Ninho criado na v0.5.0 (versão 1 salva no aparelho): ao abrir, o mesmo filhote aparece na tela nova, sem passar pelo onboarding.
+7. Galeria de criaturas (só em desenvolvimento): as 3 espécies em todos os humores e cores, em 64 e 96 px, com respiração e piscada; os botões de cor trocam todas as criaturas.
 
 ## Decisões tomadas
 
@@ -90,11 +97,17 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | 2026-11-10 | Opção escolhida (espécie, cor) usa `role="radio"` e `aria-checked`, que chegam ao HTML na web; `accessibilityState` não chega. Conferido em teste que renderiza com o React Native Web |
 | 2026-11-10 | O botão voltar do cabeçalho é próprio (`HeaderBackButton` em `headerLeft`): o padrão do Expo Router é anunciado em inglês na web ("..., back" ou "Go back") e as opções da pilha não deixam trocar esse rótulo |
 | 2026-11-10 | Mensagens de erro usam a cor `primaryText` (já com contraste AA), sem criar uma cor de erro no tema; o erro nunca depende só de cor (vem escrito e a borda engrossa) |
+| 2026-11-10 | O ninho salvo passa para a versão 2, com o estado do jogo (`PetState` de `src/game/`) e o histórico de cuidados. Um ninho da versão 1 é migrado na leitura, sem perder o filhote |
+| 2026-11-10 | Quem cuidou é guardado pelo papel (`me` ou `partner`), não pelo nome: o nome é resolvido na hora de mostrar (o casal pode ter nomes iguais). Com as contas do Firebase (#8 a #10), o papel deve virar o identificador de cada um |
+| 2026-11-10 | O histórico usa o dia e a hora de Brasília (`toGameDay`, `formatGameTime`), iguais para os dois do casal, sem depender do fuso do aparelho |
+| 2026-11-10 | O cuidado que rende 0% por repetição continua contando como cuidado do dia (regra do #4): entra no histórico e na sequência, e a mensagem explica que desta vez não fez diferença |
+| 2026-11-10 | A barra de necessidade usa `accentText` (normal) e `primaryText` (baixa) sobre `surfaceMuted`, com pelo menos 3:1 contra a trilha e o cartão nos dois temas (conferido em teste); o valor também vem escrito |
 
 ## Perguntas em aberto
 
 - Quem será a ilustradora e qual o orçamento.
-- Onboarding (ticket #5, escolhas provisórias do dev para o dono confirmar): limite de 20 caracteres por nome; o casal pode ter dois nomes iguais; o texto usa "seu par" em vez de "parceiro"; os textos da tela de boas-vindas; o estado do jogo do filhote (necessidades) só é criado no #6, a partir da data de nascimento salva (`bornAt`).
+- Onboarding (ticket #5, escolhas provisórias do dev para o dono confirmar): limite de 20 caracteres por nome; o casal pode ter dois nomes iguais; o texto usa "seu par" em vez de "parceiro"; os textos da tela de boas-vindas.
+- Tela do filhote (ticket #6, escolhas provisórias do dev para o dono confirmar): a barra de fome se chama "Fome", mas 100% quer dizer satisfeito (talvez "Barriga cheia" leia melhor); todos os textos e mensagens de retorno dos cuidados; a ordem das seções (filhote, necessidades, cuidar, sequência, hoje); a hora do histórico em Brasília mesmo para quem está em outro fuso; um filhote da v0.5.0 criado há dias aparece triste na primeira abertura (as necessidades caíram desde o nascimento, como manda a regra); o pulinho como única reação ao cuidado.
 
 ## Histórico de versões
 

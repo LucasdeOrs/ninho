@@ -1,0 +1,97 @@
+import { MOOD_LABELS } from '@/constants/creature-labels';
+import type { CareKind, Mood, Need } from '@/game/types';
+
+/**
+ * Textos em português dos cuidados, das necessidades e da sequência, que o usuário vê na
+ * tela do filhote. Único lugar para trocá-los. As regras (quando um cuidado rende menos,
+ * quando o filhote dorme) vêm de `src/game/`; aqui só se escreve o que elas devolvem.
+ */
+
+/** Texto dos botões de cuidado. */
+export const CARE_LABELS: Record<CareKind, string> = {
+  feed: 'Alimentar',
+  bathe: 'Dar banho',
+  play: 'Brincar',
+  sleep: 'Pôr para dormir',
+};
+
+/** Nome de cada barra de necessidade (100 = satisfeita). */
+export const NEED_LABELS: Record<Need, string> = {
+  hunger: 'Fome',
+  hygiene: 'Limpeza',
+  fun: 'Diversão',
+  energy: 'Energia',
+};
+
+/** O que aconteceu, por exemplo "Ana alimentou Bolinha". */
+export function careSentence(kind: CareKind, who: string, pet: string): string {
+  switch (kind) {
+    case 'feed':
+      return `${who} alimentou ${pet}`;
+    case 'bathe':
+      return `${who} deu banho em ${pet}`;
+    case 'play':
+      return `${who} brincou com ${pet}`;
+    case 'sleep':
+      return `${who} pôs ${pet} para dormir`;
+  }
+}
+
+const REPEAT_REASONS: Record<Exclude<CareKind, 'sleep'>, string> = {
+  feed: 'acabou de comer bastante',
+  bathe: 'acabou de tomar banho',
+  play: 'acabou de brincar bastante',
+};
+
+export type CareFeedback = {
+  kind: CareKind;
+  /** Nome de quem cuidou. */
+  who: string;
+  pet: string;
+  /** Rendimento pelo limite contra repetição: 1 = 100%, 0 = nada. */
+  yield: number;
+  /** Se o filhote está dormindo logo depois do cuidado. */
+  asleep: boolean;
+};
+
+/** Mensagem mostrada depois de um cuidado aceito, avisando quando ele rendeu menos ou nada. */
+export function careFeedbackMessage({ kind, who, pet, yield: gain, asleep }: CareFeedback): string {
+  if (kind === 'sleep') {
+    return asleep
+      ? `${careSentence(kind, who, pet)}.`
+      : `${who} tentou pôr ${pet} para dormir, mas ${pet} não estava com sono.`;
+  }
+  const done = `${careSentence(kind, who, pet)}.`;
+  if (gain === 0) {
+    return `${done} ${pet} ${REPEAT_REASONS[kind]}, então desta vez não fez diferença. Tente de novo daqui a pouco.`;
+  }
+  if (gain < 1) {
+    return `${done} Como foi repetido logo em seguida, rendeu menos.`;
+  }
+  return done;
+}
+
+/** Cuidado recusado pelas regras do jogo (em geral, data ou hora do aparelho errada). */
+export const CARE_REJECTED_MESSAGE =
+  'Não deu para registrar o cuidado. Confira se a data e a hora do aparelho estão certas.';
+
+/** O aparelho não conseguiu gravar o cuidado. */
+export const CARE_NOT_SAVED_MESSAGE = 'Não deu para salvar o cuidado no aparelho. Tente de novo.';
+
+/** Como o filhote está, por exemplo "Bolinha está com fome" ou "Bolinha está dormindo". */
+export function moodSentence(pet: string, mood: Mood, asleep: boolean): string {
+  if (asleep) {
+    return mood === 'sad' ? `${pet} está dormindo, mas está triste` : `${pet} está dormindo`;
+  }
+  return `${pet} está ${MOOD_LABELS[mood]}`;
+}
+
+/** Sequência do casal, por exemplo "1 dia seguido" ou "3 dias seguidos". */
+export function streakText(days: number): string {
+  return days === 1 ? '1 dia seguido' : `${days} dias seguidos`;
+}
+
+/** Valor de uma necessidade como o leitor de tela anuncia, por exemplo "70 por cento". */
+export function needValueText(value: number, low: boolean): string {
+  return low ? `${value} por cento, baixa` : `${value} por cento`;
+}

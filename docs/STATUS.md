@@ -3,9 +3,9 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-09, ticket #4 (regras do jogo), aguardando release
+**Última atualização:** 2026-11-10, release `v0.4.0` (ticket #4, regras do jogo)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
-**Versão em `master`:** `v0.3.0`
+**Versão em `master`:** `v0.4.0`
 
 ## O que já existe
 
@@ -42,7 +42,7 @@ Nenhum ticket em andamento.
 | 12 | Evolução em 3 fases | feat | 10 |
 | 13 | Card de marco para os stories | feat | 12 |
 
-Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já foram entregues o #1 (qualidade e CI), o #2 (tema visual) e o #3 (criaturas em SVG); o #4 (regras do jogo) está em `dev`.
+Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já foram entregues o #1 (qualidade e CI), o #2 (tema visual), o #3 (criaturas em SVG) e o #4 (regras do jogo).
 
 ## Fluxos principais já entregues (para regressão do tester)
 
@@ -91,6 +91,7 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | `v0.1.0` | 2026-11-09 | Base do projeto: Expo SDK 58 com o template de exemplo, lint, typecheck, Prettier, Jest e CI no GitHub Actions (#1) |
 | `v0.2.0` | 2026-11-09 | Template removido; tema visual do Ninho (paleta pastel clara e escura, fonte Nunito), navegação em pilha, componentes base (texto, botão, cartão) e tela inicial provisória (#2) |
 | `v0.3.0` | 2026-11-09 | Criaturas próprias em SVG (Pufe, Pingo e Dengo), 6 cores, 6 humores, respiração e piscada (respeitando "reduzir movimento") e galeria de desenvolvimento (#3) |
+| `v0.4.0` | 2026-11-10 | Regras do jogo em TypeScript puro (`app/src/game/`): 4 necessidades que caem com o tempo, 4 cuidados com limite contra repetição, sono e cochilo, humor com bônus do casal e sequência de dias no fuso de Brasília; cobertura de testes de 100% nessa pasta (#4) |
 
 ## Como rodar
 

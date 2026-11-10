@@ -24,8 +24,8 @@ import { creatureLook } from '@/constants/creature-labels';
 import { Radius, Spacing } from '@/constants/theme';
 import {
   CARE_KINDS,
-  CRITICAL_NEED_BELOW,
   formatGameTime,
+  isNeedCritical,
   NEEDS,
   toDisplayNeed,
   toGameDay,
@@ -124,7 +124,7 @@ export default function HomeScreen() {
         <AppText variant="subtitle">Como {pet.name} está</AppText>
         {NEEDS.map((need) => {
           const value = toDisplayNeed(view.needs[need]);
-          const low = view.needs[need] < CRITICAL_NEED_BELOW;
+          const low = isNeedCritical(view.needs[need]);
           return (
             <NeedBar
               key={need}

@@ -3,9 +3,9 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-10, ticket #5 (onboarding local do casal e criação do filhote)
+**Última atualização:** 2026-11-10, release `v0.5.0` (ticket #5, onboarding local do casal)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
-**Versão em `master`:** `v0.4.0`
+**Versão em `master`:** `v0.5.0`
 
 ## O que já existe
 
@@ -104,6 +104,7 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | `v0.2.0` | 2026-11-09 | Template removido; tema visual do Ninho (paleta pastel clara e escura, fonte Nunito), navegação em pilha, componentes base (texto, botão, cartão) e tela inicial provisória (#2) |
 | `v0.3.0` | 2026-11-09 | Criaturas próprias em SVG (Pufe, Pingo e Dengo), 6 cores, 6 humores, respiração e piscada (respeitando "reduzir movimento") e galeria de desenvolvimento (#3) |
 | `v0.4.0` | 2026-11-10 | Regras do jogo em TypeScript puro (`app/src/game/`): 4 necessidades que caem com o tempo, 4 cuidados com limite contra repetição, sono e cochilo, humor com bônus do casal e sequência de dias no fuso de Brasília; cobertura de testes de 100% nessa pasta (#4) |
+| `v0.5.0` | 2026-11-10 | Onboarding local do casal: boas-vindas, nomes do casal com validação em português e criação do filhote (espécie, cor e nome, com prévia ao vivo); ninho salvo no aparelho com AsyncStorage atrás de `app/src/nest/`, tela provisória do filhote e novos componentes base (`TextField`, `ChoiceGroup`, `Screen`, `HeaderBackButton`) (#5) |
 
 ## Como rodar
 

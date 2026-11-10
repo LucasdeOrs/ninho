@@ -40,6 +40,19 @@ function nextRepeat(
   return { multiplier: REPEAT_MULTIPLIERS[index], chain: next };
 }
 
+/**
+ * Quanto o cuidado `kind` renderia em `at` pelo limite contra repetição: 1 = 100%, 0 = nada
+ * (ver `REPEAT_MULTIPLIERS`). Dormir não tem esse limite e rende sempre 1. Serve para a tela
+ * avisar, antes ou depois de aplicar, que um cuidado repetido rendeu menos ou não rendeu nada.
+ */
+export function careYield(state: PetState, kind: CareKind, at: Timestamp): number {
+  assertTimestamp(at, 'Instante do cuidado');
+  if (kind === 'sleep') {
+    return 1;
+  }
+  return nextRepeat(state.repeats[kind], at).multiplier;
+}
+
 function applyEffect(state: PetState, kind: CareKind, at: Timestamp): PetState {
   const asleep = state.sleepingUntil !== null;
 

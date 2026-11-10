@@ -4,6 +4,7 @@ import {
   assertTimestamp,
   DAY_MS,
   formatGameDay,
+  formatGameTime,
   GameInputError,
   MINUTE_MS,
   toGameDay,
@@ -37,6 +38,27 @@ describe('toGameDay', () => {
 
   test.each([NaN, Infinity, -Infinity])('rejects the invalid instant %p', (value) => {
     expect(() => toGameDay(value)).toThrow(GameInputError);
+  });
+});
+
+describe('formatGameTime', () => {
+  test('shows the hour and minute in Brasília, with two digits each', () => {
+    expect(formatGameTime(brt(2026, 11, 9, 7, 5))).toBe('07:05');
+    expect(formatGameTime(brt(2026, 11, 9, 23, 59))).toBe('23:59');
+    expect(formatGameTime(brt(2026, 11, 10, 0, 0))).toBe('00:00');
+  });
+
+  test('uses Brasília even when it is already the next day in UTC', () => {
+    // 01:30 UTC de 10/3 ainda é 22:30 de 9/3 em Brasília.
+    expect(formatGameTime(Date.UTC(2026, 2, 10, 1, 30))).toBe('22:30');
+  });
+
+  test('ignores seconds', () => {
+    expect(formatGameTime(brt(2026, 11, 9, 12, 30) + 59 * 1000)).toBe('12:30');
+  });
+
+  test.each([NaN, Infinity])('rejects the invalid instant %p', (value) => {
+    expect(() => formatGameTime(value)).toThrow(GameInputError);
   });
 });
 

@@ -6,10 +6,12 @@ import {
   CARE_GAIN,
   CARE_KINDS,
   CARE_NEED,
+  careYield,
   createPet,
   deriveMood,
   EMPTY_STREAK,
   formatGameDay,
+  formatGameTime,
   GameInputError,
   INITIAL_NEEDS,
   MOODS,
@@ -29,6 +31,7 @@ describe('public API of src/game', () => {
     const functions = [
       createPet,
       applyCare,
+      careYield,
       viewPet,
       advanceTo,
       deriveMood,
@@ -37,6 +40,7 @@ describe('public API of src/game', () => {
       bothCaredOn,
       toGameDay,
       formatGameDay,
+      formatGameTime,
     ];
     for (const fn of functions) {
       expect(typeof fn).toBe('function');

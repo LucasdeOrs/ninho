@@ -476,15 +476,32 @@ describe('rewardCare: daily cap of care hearts', () => {
     expect(reward.house.hearts).toBe(DAILY_CARE_HEARTS_MAX + COUPLE_DAY_BONUS_HEARTS);
   });
 
-  test('closes the "wake up and put to sleep" loop: a whole day of it gives at most the cap', () => {
+  test('closes the "wake up and put to sleep" loop over the whole game day', () => {
+    // Um cuidado a cada 10 min, das 00:00 às 23:50 de Brasília: acorda e põe para dormir.
+    const midnight = brt(2026, 11, 18, 0, 0);
     const cycle: CareKind[] = ['feed', 'sleep', 'bathe', 'sleep', 'play', 'sleep'];
-    const actions = Array.from({ length: 60 }, (_, i) =>
-      care(cycle[i % cycle.length], 'ana', T + i * MINUTE_MS),
+    const actions = Array.from({ length: 24 * 6 }, (_, i) =>
+      care(cycle[i % cycle.length], 'ana', midnight + i * 10 * MINUTE_MS),
     );
-    const { house, earned } = play(actions);
+    expect(new Set(actions.map((a) => toGameDay(a.at))).size).toBe(1);
 
-    expect(earned.reduce((sum, e) => sum + e.care, 0)).toBe(DAILY_CARE_HEARTS_MAX);
+    let house = createHouse();
+    let pet = createPet(midnight);
+    let withoutCap = 0;
+    let fromCares = 0;
+    for (const action of actions) {
+      // Com a casa nova, o contador está vazio: é quanto o cuidado renderia sem o teto.
+      withoutCap += rewardCare(createHouse(), pet, action).care;
+      const reward = rewardCare(house, pet, action);
+      fromCares += reward.care;
+      house = reward.house;
+      pet = applyCare(pet, action, action.at);
+    }
+
+    expect(withoutCap).toBeGreaterThan(5 * DAILY_CARE_HEARTS_MAX);
+    expect(fromCares).toBe(DAILY_CARE_HEARTS_MAX);
     expect(house.hearts).toBe(DAILY_CARE_HEARTS_MAX);
+    expect(house.careHeartsToday).toEqual({ day: toGameDay(midnight), hearts: 60 });
   });
 
   test('the counter starts again at midnight in Brasília', () => {
@@ -514,12 +531,12 @@ describe('rewardCare: daily cap of care hearts', () => {
     expect(reward).toMatchObject({ care: 0, dailyCapReached: true });
   });
 
-  test('a care on a day before the counter (out of order) gives nothing and keeps the counter', () => {
+  test('a care on a day before the counter (out of order) gives nothing, not by the cap', () => {
     const house = houseAt(5, D + 1);
 
     const reward = rewardCare(house, createPet(T), care('feed', 'ana', T));
 
-    expect(reward).toMatchObject({ care: 0, dailyCapReached: true });
+    expect(reward).toMatchObject({ care: 0, dailyCapReached: false });
     expect(reward.house.careHeartsToday).toEqual({ day: D + 1, hearts: 5 });
   });
 });

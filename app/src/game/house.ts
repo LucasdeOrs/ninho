@@ -54,13 +54,15 @@ export function createHouse(): HouseState {
 export type CareReward = {
   house: HouseState;
   /**
-   * Corações do próprio cuidado: 0 quando ele não fez diferença no filhote, e no máximo o que
-   * ainda cabe no teto diário (`DAILY_CARE_HEARTS_MAX`).
+   * Corações do próprio cuidado (ver `careHearts`), no máximo o que ainda cabe no teto
+   * diário (`DAILY_CARE_HEARTS_MAX`).
    */
   care: number;
   /**
    * O teto diário cortou corações deste cuidado, no todo ou em parte: ele teria rendido mais
-   * se o casal ainda não tivesse juntado o máximo de hoje. Serve para a tela explicar.
+   * se o casal ainda não tivesse juntado o máximo de hoje. Serve para a tela explicar. É
+   * `false` para um cuidado que não renderia nada de qualquer jeito e para um cuidado de um
+   * dia anterior ao do contador (fora de ordem), que não tem a ver com o teto.
    */
   dailyCapReached: boolean;
   /** Bônus do casal pago neste cuidado: `COUPLE_DAY_BONUS_HEARTS` ou 0. */
@@ -68,10 +70,11 @@ export type CareReward = {
 };
 
 /**
- * Corações do próprio cuidado (sem o bônus do casal e sem o teto diário). Regra: um cuidado só rende corações
- * quando faz diferença no filhote, para que tocar no mesmo botão sem parar não junte corações.
- * - Alimentar, dar banho e brincar: `HEARTS_PER_CARE` × `careYield`, arredondado para baixo
- *   (a repetição que rende 0% não dá nada).
+ * Corações do próprio cuidado, sem o bônus do casal e antes do teto diário (que fica em
+ * `rewardCare`). Regra, para que tocar no mesmo botão sem parar não junte corações:
+ * - Alimentar, dar banho e brincar rendem pelo limite contra repetição: `HEARTS_PER_CARE` ×
+ *   `careYield`, arredondado para baixo, mesmo com a necessidade já cheia (a repetição que
+ *   rende 0% não dá nada).
  * - Pôr para dormir não tem limite contra repetição, então só rende `HEARTS_PER_CARE` quando o
  *   filhote estava acordado e passa a dormir. Pôr para dormir quem já dorme (inclusive no
  *   cochilo sozinho) ou quem está com a energia cheia (não chega a dormir) rende 0.
@@ -94,15 +97,17 @@ function careHearts(pet: PetState, action: CareAction): number {
  * `applyCare` não lançar erro), passando em `pet` o estado do filhote **de antes** do cuidado:
  * é dele que saem o rendimento do limite contra repetição e quem já cuidou no dia.
  *
- * - O cuidado só rende corações quando faz diferença no filhote (ver `careHearts`).
+ * - O cuidado rende pela regra de `careHearts` (pelo limite contra repetição; pôr para dormir
+ *   só quando o filhote passa a dormir).
  * - Teto diário: os corações dos cuidados do dia do jogo (os dois do casal somados, contados em
  *   `careHeartsToday`) param em `DAILY_CARE_HEARTS_MAX`. O cuidado que passaria do teto rende
  *   só o que falta; os seguintes rendem 0, com `dailyCapReached`. Num dia novo o contador
- *   recomeça. Um cuidado de um dia anterior ao do contador (fora de ordem) não rende nada.
+ *   recomeça. Um cuidado de um dia anterior ao do contador (fora de ordem) não rende nada e
+ *   não muda o contador.
  * - Bônus do casal: no cuidado que faz os dois terem cuidado no mesmo dia do jogo (Brasília),
  *   soma `COUPLE_DAY_BONUS_HEARTS`, no máximo uma vez por dia, e guarda o dia em
- *   `coupleBonusDay`. Fica fora do teto diário. Se a casa só passou a existir depois que os dois já tinham cuidado no
- *   dia, o próximo cuidado desse dia paga o bônus que faltava.
+ *   `coupleBonusDay`. Fica fora do teto diário. Se a casa só passou a existir depois que os
+ *   dois já tinham cuidado no dia, o próximo cuidado desse dia paga o bônus que faltava.
  *
  * Exemplo:
  * ```ts
@@ -133,7 +138,7 @@ export function rewardCare(house: HouseState, pet: PetState, action: CareAction)
       careHeartsToday,
     },
     care,
-    dailyCapReached: care < full,
+    dailyCapReached: !earlierDay && care < full,
     coupleBonus,
   };
 }

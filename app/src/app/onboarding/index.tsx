@@ -46,11 +46,18 @@ export default function WelcomeScreen() {
       <Button label="Começar" onPress={() => router.push('/onboarding/couple')} />
 
       {__DEV__ && (
-        <Button
-          label="Galeria de criaturas (dev)"
-          variant="secondary"
-          onPress={() => router.push('/dev/creatures')}
-        />
+        <>
+          <Button
+            label="Galeria de criaturas (dev)"
+            variant="secondary"
+            onPress={() => router.push('/dev/creatures')}
+          />
+          <Button
+            label="Galeria da casinha (dev)"
+            variant="secondary"
+            onPress={() => router.push('/dev/house')}
+          />
+        </>
       )}
     </Screen>
   );

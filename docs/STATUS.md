@@ -3,11 +3,13 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-10, release `v0.6.0` (ticket #6, tela do filhote com cuidados e histórico)
+**Última atualização:** 2026-11-18, ticket #42 (documentação do novo conceito: a casinha do casal, com um filhote morando nela)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
 **Versão em `master`:** `v0.6.0`
 
 ## O que já existe
+
+O que o código faz hoje. Nada da casinha (#43 a #46) está pronto ainda: a tela principal continua sendo a do filhote.
 
 - Documento de produto (visão, personas, mecânicas, monetização, MVP, arquitetura, ferramentas): [Ninho, Escopo do Produto](https://claude.ai/artifact/PY68BZ5HuuL5XSAfD7QTQx)
 - Projeto Expo (SDK 58, TypeScript, Expo Router) em `app/`, sem nada do template de exemplo: nome "Ninho", `slug` e `scheme` `ninho`
@@ -41,17 +43,29 @@ Nenhum ticket em andamento.
 
 ## Próximos passos (backlog do MVP, em ordem)
 
+Desde 2026-11-18 o app é a casinha do casal, com um filhote morando nela (ver "Decisões tomadas"). Por isso a casinha vem
+primeiro, ainda local no aparelho, e depois o Firebase.
+
 | # | Ticket | Tipo | Depende de |
 | --- | --- | --- | --- |
+| 43 | Regras da casinha (corações e móveis) | feat | — |
+| 44 | Sala da casinha e móveis em SVG | feat | 43 |
+| 45 | A casinha na tela principal e os corações dos cuidados | feat | 43, 44 |
+| 46 | Decorar a sala com os corações | feat | 45 |
 | 7 | Configurar Firebase (precisa da conta Google do dono) | chore | 6 |
 | 8 | Login com Google, Apple e e-mail | feat | 7 |
 | 9 | Convite do parceiro por link | feat | 8 |
 | 10 | Sincronização em tempo real entre os dois celulares | feat | 9 |
 | 11 | Notificações ("Ana cuidou do Bolinha") | feat | 10 |
-| 12 | Evolução em 3 fases | feat | 10 |
-| 13 | Card de marco para os stories | feat | 12 |
+| 13 | Card de marco para os stories | feat | 10 |
 
-Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já foram entregues o #1 (qualidade e CI), o #2 (tema visual), o #3 (criaturas em SVG), o #4 (regras do jogo), o #5 (onboarding local) e o #6 (tela do filhote).
+Os números da coluna `#` são os números dos tickets no GitHub. Já foram entregues o #1 (qualidade e CI), o #2 (tema visual), o #3 (criaturas em SVG), o #4 (regras do jogo), o #5 (onboarding local) e o #6 (tela do filhote). O #13 dependia do #12, que saiu do MVP; agora depende do #10, como o #12 dependia.
+
+## Depois do MVP
+
+- #12 Evolução do filhote em 3 fases (saiu do MVP em 2026-11-18)
+- Novos cômodos: as datas e os marcos do casal liberam cômodos além da sala (sem ticket ainda)
+- Quadros de memória: fotos das missões e dos marcos viram quadros na parede da casa (sem ticket ainda)
 
 ## Fluxos principais já entregues (para regressão do tester)
 
@@ -103,6 +117,9 @@ Os números da coluna `#` são os números dos tickets no GitHub (#1 a #13). Já
 | 2026-11-10 | O histórico usa o dia e a hora de Brasília (`toGameDay`, `formatGameTime`), iguais para os dois do casal, sem depender do fuso do aparelho |
 | 2026-11-10 | O cuidado que rende 0% por repetição continua contando como cuidado do dia (regra do #4): entra no histórico e na sequência, e a mensagem explica que desta vez não fez diferença |
 | 2026-11-10 | A barra de necessidade usa `accentText` (normal) e `primaryText` (baixa) sobre `surfaceMuted`, com pelo menos 3:1 contra a trilha e o cartão nos dois temas (conferido em teste); o valor também vem escrito |
+| 2026-11-18 | Novo conceito (decisão do dono): o Ninho deixa de ser só "um filhote para cuidar" e passa a ser a casinha do casal, com um filhote morando nela. O casal monta e cuida junto da casa, cada um do seu celular; cuidar do filhote rende corações, com bônus quando os dois cuidam no mesmo dia, e com os corações o casal decora a casa. Motivo: diferenciar do Pengu, que já oferece bichinho virtual a dois em português na App Store (mais de 218 mil avaliações e muita reclamação de cobrança). O nome continua "Ninho". Detalhes no documento de produto |
+| 2026-11-18 | O código existente é adaptado, não refeito: o filhote, as regras de `app/src/game/`, a camada `app/src/nest/`, o tema e os componentes continuam valendo; a casinha entra por cima deles (#43 a #46) |
+| 2026-11-18 | Backlog do MVP reordenado: primeiro a casinha (#43 regras, #44 arte em SVG, #45 casinha na tela principal, #46 decorar a sala), depois #7 a #11 e #13. A evolução do filhote (#12) sai do MVP e vai para "Depois do MVP", junto com novos cômodos e quadros de memória |
 
 ## Perguntas em aberto
 

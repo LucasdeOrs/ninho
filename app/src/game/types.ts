@@ -82,3 +82,63 @@ export type PetView = {
   bothCaredToday: boolean;
   streak: number;
 };
+
+/**
+ * Lugares da sala da casinha, onde vai um móvel cada. Sofá, tapete, planta, luminária,
+ * quadro e janela.
+ */
+export const HOUSE_SLOTS = ['sofa', 'rug', 'plant', 'lamp', 'painting', 'window'] as const;
+export type HouseSlot = (typeof HOUSE_SLOTS)[number];
+
+/**
+ * Móveis da sala, 3 por lugar, na ordem de `HOUSE_SLOTS`: em cada lugar, o primeiro é o
+ * inicial e os outros dois estão à venda. Identificadores em inglês e provisórios (os nomes
+ * que o casal vê e os desenhos ficam fora das regras). Lugar e preço de cada um em
+ * `FURNITURE` (`config.ts`).
+ */
+export const FURNITURE_IDS = [
+  'sofa-plain',
+  'sofa-velvet',
+  'sofa-cloud',
+  'rug-round',
+  'rug-striped',
+  'rug-fluffy',
+  'plant-cactus',
+  'plant-fern',
+  'plant-monstera',
+  'lamp-simple',
+  'lamp-paper',
+  'lamp-moon',
+  'painting-sketch',
+  'painting-sunset',
+  'painting-stars',
+  'window-plain',
+  'window-curtains',
+  'window-flowers',
+] as const;
+export type FurnitureId = (typeof FURNITURE_IDS)[number];
+
+/** Um móvel do catálogo: o lugar da sala em que ele vai e o preço em corações (0 = inicial). */
+export type Furniture = {
+  slot: HouseSlot;
+  price: number;
+};
+
+/**
+ * Estado salvo da casinha do casal.
+ * - `hearts`: saldo de corações, sempre inteiro e nunca negativo;
+ * - `owned`: móveis que o casal já tem (os iniciais desde o começo), sem repetição, na ordem
+ *   em que entraram. Um móvel comprado nunca sai daqui;
+ * - `placed`: o móvel colocado em cada lugar da sala, sempre um de `owned` e daquele lugar;
+ * - `coupleBonusDay`: o último dia do jogo em que o bônus do casal foi pago (`null` = nunca);
+ * - `careHeartsToday`: quantos corações os cuidados já renderam no último dia do jogo em que
+ *   renderam algo, para o teto diário (`DAILY_CARE_HEARTS_MAX`). Vale só para esse `day`: num
+ *   dia novo, o contador recomeça do 0. `null` = os cuidados nunca renderam corações.
+ */
+export type HouseState = {
+  hearts: number;
+  owned: FurnitureId[];
+  placed: Record<HouseSlot, FurnitureId>;
+  coupleBonusDay: GameDay | null;
+  careHeartsToday: { day: GameDay; hearts: number } | null;
+};

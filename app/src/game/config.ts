@@ -6,11 +6,12 @@
  * filhote triste, mas nunca "morto" nem irrecuperável.
  *
  * Unidades: necessidades vão de 0 a 100; taxas são "pontos por hora"; tempos em minutos
- * ou horas, como indicado no nome. Os objetos e listas são congelados (`Object.freeze`):
- * para balancear, mude os valores aqui, nunca em tempo de execução.
+ * ou horas, como indicado no nome; corações e preços em corações inteiros. Os objetos e
+ * listas são congelados (`Object.freeze`): para balancear, mude os valores aqui, nunca em
+ * tempo de execução.
  */
 
-import type { CareKind, Need, Needs } from './types';
+import type { CareKind, Furniture, FurnitureId, HouseSlot, Need, Needs } from './types';
 
 /** Faixa de cada necessidade. 100 = totalmente satisfeita, 0 = no limite (nunca menos). */
 export const NEED_MIN = 0;
@@ -151,3 +152,84 @@ export const GAME_UTC_OFFSET_HOURS = -3;
  * `now` é aceito (relógios de celular diferem um pouco); mais que isso é rejeitado.
  */
 export const MAX_CLOCK_SKEW_MINUTES = 5;
+
+/**
+ * Casinha do casal (ver `house.ts`): cuidar do filhote rende corações, e com eles o casal
+ * compra móveis para decorar a sala. Valores provisórios, para o dono confirmar.
+ *
+ * Conta de referência: um casal que cuida umas 8 vezes por dia, sem repetir o mesmo cuidado
+ * em seguida, junta 8 × `HEARTS_PER_CARE` + `COUPLE_DAY_BONUS_HEARTS` = 50 corações por dia,
+ * o bastante para um ou dois móveis por dia. As 12 opções à venda custam 6 × (30 + 60) = 540
+ * corações, uns 11 dias de casal ativo: a sala vai ficando pronta aos poucos, sem pressa.
+ */
+
+/**
+ * Corações por cuidado aceito (ver `rewardCare` em `house.ts`). Alimentar, dar banho e
+ * brincar rendem pelo limite contra repetição (`careYield`), arredondado para baixo: 5 a
+ * 100%, 2 a 50%, 1 a 25% e nada a 0%, mesmo com a necessidade já cheia. Pôr para dormir
+ * rende o valor cheio só quando o filhote estava acordado e passa a dormir. Tudo limitado
+ * pelo teto diário (`DAILY_CARE_HEARTS_MAX`). Assim repetir um cuidado em seguida não vira um
+ * jeito fácil de juntar corações.
+ */
+export const HEARTS_PER_CARE = 5;
+
+/**
+ * Bônus do casal: pago uma vez por dia do jogo, no cuidado que faz os dois terem cuidado no
+ * mesmo dia. Vale o dobro de um cuidado, para que cuidar junto renda mais que cuidar sozinho.
+ */
+export const COUPLE_DAY_BONUS_HEARTS = 10;
+
+/**
+ * Teto diário: os corações que vêm dos cuidados (somando os dois do casal) param em 60 por dia
+ * do jogo (Brasília). Depois disso o cuidado continua valendo para o filhote, mas não rende
+ * corações; o bônus do casal fica fora do teto. Por quê: a conta de referência é uns 40
+ * corações de cuidados por dia (8 cuidados) mais 10 de bônus; 60 deixa folga para um casal
+ * muito ativo, mas fecha qualquer jeito de juntar corações sem fim (por exemplo, alternar um
+ * cuidado que acorda o filhote com "pôr para dormir").
+ */
+export const DAILY_CARE_HEARTS_MAX = 60;
+
+/**
+ * Preços das opções de cada lugar da sala: a inicial é de graça (o casal já começa com ela
+ * colocada), uma opção mais em conta e uma mais cara. A mais em conta sai com uns 6 cuidados
+ * e a mais cara com pouco mais de um dia de casal ativo.
+ */
+export const STARTER_FURNITURE_PRICE = 0;
+export const FURNITURE_PRICE_LOW = 30;
+export const FURNITURE_PRICE_HIGH = 60;
+
+function furniture(slot: HouseSlot, price: number): Readonly<Furniture> {
+  return Object.freeze({ slot, price });
+}
+
+/** Catálogo da sala: o lugar e o preço de cada móvel (a ordem e os nomes em `FURNITURE_IDS`). */
+export const FURNITURE: Readonly<Record<FurnitureId, Readonly<Furniture>>> = Object.freeze({
+  'sofa-plain': furniture('sofa', STARTER_FURNITURE_PRICE),
+  'sofa-velvet': furniture('sofa', FURNITURE_PRICE_LOW),
+  'sofa-cloud': furniture('sofa', FURNITURE_PRICE_HIGH),
+  'rug-round': furniture('rug', STARTER_FURNITURE_PRICE),
+  'rug-striped': furniture('rug', FURNITURE_PRICE_LOW),
+  'rug-fluffy': furniture('rug', FURNITURE_PRICE_HIGH),
+  'plant-cactus': furniture('plant', STARTER_FURNITURE_PRICE),
+  'plant-fern': furniture('plant', FURNITURE_PRICE_LOW),
+  'plant-monstera': furniture('plant', FURNITURE_PRICE_HIGH),
+  'lamp-simple': furniture('lamp', STARTER_FURNITURE_PRICE),
+  'lamp-paper': furniture('lamp', FURNITURE_PRICE_LOW),
+  'lamp-moon': furniture('lamp', FURNITURE_PRICE_HIGH),
+  'painting-sketch': furniture('painting', STARTER_FURNITURE_PRICE),
+  'painting-sunset': furniture('painting', FURNITURE_PRICE_LOW),
+  'painting-stars': furniture('painting', FURNITURE_PRICE_HIGH),
+  'window-plain': furniture('window', STARTER_FURNITURE_PRICE),
+  'window-curtains': furniture('window', FURNITURE_PRICE_LOW),
+  'window-flowers': furniture('window', FURNITURE_PRICE_HIGH),
+});
+
+/** O móvel com que cada lugar da sala começa: de graça, já do casal e já colocado. */
+export const STARTER_FURNITURE: Readonly<Record<HouseSlot, FurnitureId>> = Object.freeze({
+  sofa: 'sofa-plain',
+  rug: 'rug-round',
+  plant: 'plant-cactus',
+  lamp: 'lamp-simple',
+  painting: 'painting-sketch',
+  window: 'window-plain',
+});

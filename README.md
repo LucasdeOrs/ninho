@@ -1,8 +1,9 @@
 # Ninho
 
-Um filhote que só cresce com o carinho de vocês dois.
+Um cantinho que cresce com o carinho de vocês dois.
 
-App para casais criarem e cuidarem juntos de uma criatura virtual, cada um do seu celular.
+App em que o casal monta e cuida junto de uma casinha, cada um do seu celular, com um filhote virtual morando nela.
+Cuidar do filhote rende corações, e com os corações o casal decora a casa. Quando os dois cuidam no mesmo dia, os corações rendem bônus.
 
 ## Rodar o app
 

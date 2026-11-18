@@ -3,13 +3,13 @@
 > Fonte da verdade sobre onde o projeto está. Atualizado em todo PR (pelo `dev`) e em toda release (pelo `tester`).
 > Numa conversa nova, leia este arquivo e o `docs/WORKFLOW.md` antes de qualquer coisa.
 
-**Última atualização:** 2026-11-18, ticket #42 (documentação do novo conceito: a casinha do casal, com um filhote morando nela)
+**Última atualização:** 2026-11-18, ticket #43 (regras da casinha: corações e móveis)
 **Fase atual:** Fase 2, MVP (a validação de mercado foi pulada por decisão do dono)
 **Versão em `master`:** `v0.6.0`
 
 ## O que já existe
 
-O que o código faz hoje. Nada da casinha (#43 a #46) está pronto ainda: a tela principal continua sendo a do filhote.
+O que o código faz hoje. Da casinha, só as regras (#43) estão prontas: ainda não há sala desenhada nem corações na tela (#44 a #46), e a tela principal continua sendo a do filhote.
 
 - Documento de produto (visão, personas, mecânicas, monetização, MVP, arquitetura, ferramentas): [Ninho, Escopo do Produto](https://claude.ai/artifact/PY68BZ5HuuL5XSAfD7QTQx)
 - Projeto Expo (SDK 58, TypeScript, Expo Router) em `app/`, sem nada do template de exemplo: nome "Ninho", `slug` e `scheme` `ninho`
@@ -29,6 +29,7 @@ O que o código faz hoje. Nada da casinha (#43 a #46) está pronto ainda: a tela
 - O pulinho de reação ao cuidado segue a regra das outras animações: desligado quando o aparelho pede para reduzir movimento
 - Criaturas próprias em SVG (`react-native-svg`): componente `<Creature species color mood size />` com 3 espécies de silhuetas diferentes (Pufe, Pingo e Dengo; no código `puff`, `sprout`, `horn`), 6 cores pastel cada e expressões para os 6 humores (feliz, tranquilo, triste, com fome, com sono, sujinho). Respiração e piscada sutis com Reanimated, desligadas quando o aparelho pede para reduzir movimento. Nomes em português em `app/src/constants/creature-labels.ts`
 - Regras do jogo em `app/src/game/` (TypeScript puro, sem React nem Expo, pronto para as Cloud Functions): 4 necessidades de 0 a 100 que caem com o tempo (calculado por timestamps, funciona com o app fechado), 4 cuidados com limite contra repetição, sono que recupera energia ao longo de horas (e cochilo sozinho de até 3 h quando a energia acaba pela queda natural), humor derivado das necessidades com bônus do casal, sequência de dias do casal no fuso de Brasília. O filhote nunca morre: o pior estado é "triste". `isNeedCritical` diz se uma necessidade é crítica (usada pelo humor, pelo socorro e pela "baixa" da tela), `careYield` diz quanto um cuidado renderia pelo limite contra repetição e `formatGameTime` dá a hora de Brasília. Todos os números em `app/src/game/config.ts`; cobertura de testes de 100% exigida nessa pasta; simulação de 3 dias em `app/src/game/__tests__/__snapshots__/simulation-test.ts.snap`
+- Regras da casinha em `app/src/game/house.ts` (mesmas regras da pasta, exportadas por `src/game/index.ts`), ainda sem tela nem lugar no ninho salvo: a sala tem 6 lugares (`HOUSE_SLOTS`: sofá, tapete, planta, luminária, quadro e janela), cada um com 3 opções de móvel (`FURNITURE_IDS`, 18 no total): a inicial, de graça e já colocada, e duas à venda. `createHouse` dá a casa nova (0 corações e os 6 móveis iniciais); `rewardCare` soma os corações de um cuidado aceito (`HEARTS_PER_CARE` × `careYield`, arredondado para baixo) e o bônus do casal (`COUPLE_DAY_BONUS_HEARTS`, uma vez por dia de Brasília, guardado em `coupleBonusDay`); `buyFurniture` e `placeFurniture` compram e colocam móveis e recusam com motivo tipado (`unknown-furniture`, `already-owned`, `not-enough-hearts`, `wrong-slot`, `not-owned`), sem lançar erro e sem mudar nada. Um móvel comprado nunca some. Catálogo (lugar e preço de cada móvel), móveis iniciais e todos os números em `app/src/game/config.ts`
 - Galeria de criaturas só para desenvolvimento em `/dev/creatures` (botão "Galeria de criaturas (dev)" na tela de boas-vindas e na tela do filhote, ou `http://localhost:8081/dev/creatures` na web); some no app publicado (`__DEV__`)
 - Botão "Recomeçar o onboarding (dev)" na tela do filhote, só em desenvolvimento: apaga o ninho salvo para refazer o onboarding
 - Alternância "Quem está cuidando (dev)" na tela do filhote, só em desenvolvimento: escolhe se o cuidado é de quem usa o aparelho ou do par, para simular o casal num aparelho só. No app publicado, todo cuidado é de quem usa o aparelho
@@ -39,7 +40,7 @@ O que o código faz hoje. Nada da casinha (#43 a #46) está pronto ainda: a tela
 
 ## Em andamento
 
-Nenhum ticket em andamento.
+- #43 Regras da casinha (corações e móveis): PR aberto para `dev`, aguardando revisão.
 
 ## Próximos passos (backlog do MVP, em ordem)
 
@@ -48,7 +49,6 @@ primeiro, ainda local no aparelho, e depois o Firebase.
 
 | # | Ticket | Tipo | Depende de |
 | --- | --- | --- | --- |
-| 43 | Regras da casinha (corações e móveis) | feat | — |
 | 44 | Sala da casinha e móveis em SVG | feat | 43 |
 | 45 | A casinha na tela principal e os corações dos cuidados | feat | 43, 44 |
 | 46 | Decorar a sala com os corações | feat | 45 |
@@ -57,7 +57,7 @@ primeiro, ainda local no aparelho, e depois o Firebase.
 | 9 | Convite do parceiro por link | feat | 8 |
 | 10 | Sincronização em tempo real entre os dois celulares | feat | 9 |
 | 11 | Notificações ("Ana cuidou do Bolinha") | feat | 10 |
-| 13 | Card de marco para os stories | feat | 10 |
+| 13 | Card de marco da casinha para os stories | feat | 10 |
 
 Os números da coluna `#` são os números dos tickets no GitHub. Já foram entregues o #1 (qualidade e CI), o #2 (tema visual), o #3 (criaturas em SVG), o #4 (regras do jogo), o #5 (onboarding local) e o #6 (tela do filhote). O #13 dependia do #12, que saiu do MVP; agora depende do #10, como o #12 dependia.
 
@@ -120,12 +120,17 @@ Os números da coluna `#` são os números dos tickets no GitHub. Já foram entr
 | 2026-11-18 | Novo conceito (decisão do dono): o Ninho deixa de ser só "um filhote para cuidar" e passa a ser a casinha do casal, com um filhote morando nela. O casal monta e cuida junto da casa, cada um do seu celular; cuidar do filhote rende corações, com bônus quando os dois cuidam no mesmo dia, e com os corações o casal decora a casa. Motivo: diferenciar do Pengu, que já oferece bichinho virtual a dois em português na App Store (mais de 218 mil avaliações e muita reclamação de cobrança). O nome continua "Ninho". Detalhes no documento de produto |
 | 2026-11-18 | O código existente é adaptado, não refeito: o filhote, as regras de `app/src/game/`, a camada `app/src/nest/`, o tema e os componentes continuam valendo; a casinha entra por cima deles (#43 a #46) |
 | 2026-11-18 | Backlog do MVP reordenado: primeiro a casinha (#43 regras, #44 arte em SVG, #45 casinha na tela principal, #46 decorar a sala), depois #7 a #11 e #13. A evolução do filhote (#12) sai do MVP e vai para "Depois do MVP", junto com novos cômodos e quadros de memória |
+| 2026-11-18 | Regras da casinha (#43) em `app/src/game/house.ts`, no mesmo padrão das regras do filhote: TypeScript puro, sem relógio escondido, estado imutável e números em `config.ts`. Os casos esperados (faltam corações, móvel que o casal não tem, móvel de outro lugar, móvel que não existe) voltam como `{ ok: false, reason }`, sem lançar erro, para a tela explicar em português |
+| 2026-11-18 | Os corações de um cuidado saem do estado do filhote **de antes** do cuidado: `rewardCare(casa, filhoteAntes, cuidado)` é chamada só para um cuidado que `applyCare` aceitou. Comprar não coloca o móvel na sala: são duas regras (`buyFurniture` e `placeFurniture`) |
+| 2026-11-18 | Bônus do casal da casinha: pago no cuidado que faz os dois terem cuidado no mesmo dia de Brasília, no máximo uma vez por dia (`coupleBonusDay`), mesmo que esse cuidado renda 0 corações pela repetição. Se a casa passar a existir depois que os dois já cuidaram no dia (por exemplo, ninho antigo ganhando a casa no #45), o próximo cuidado desse dia paga o bônus |
 
 ## Perguntas em aberto
 
 - Quem será a ilustradora e qual o orçamento.
 - Onboarding (ticket #5, escolhas provisórias do dev para o dono confirmar): limite de 20 caracteres por nome; o casal pode ter dois nomes iguais; o texto usa "seu par" em vez de "parceiro"; os textos da tela de boas-vindas.
 - Tela do filhote (ticket #6, escolhas provisórias do dev para o dono confirmar): a barra de fome se chama "Fome", mas 100% quer dizer satisfeito (talvez "Barriga cheia" leia melhor); todos os textos e mensagens de retorno dos cuidados; a ordem das seções (filhote, necessidades, cuidar, sequência, hoje); a hora do histórico em Brasília mesmo para quem está em outro fuso; um filhote da v0.5.0 criado há dias aparece triste na primeira abertura (as necessidades caíram desde o nascimento, como manda a regra); o pulinho como única reação ao cuidado.
+- Casinha (ticket #43, números provisórios do ticket para o dono confirmar): 5 corações por cuidado (`HEARTS_PER_CARE`), bônus do casal de 10 por dia (`COUPLE_DAY_BONUS_HEARTS`) e as opções à venda por 30 e 60 corações (`FURNITURE_PRICE_LOW`, `FURNITURE_PRICE_HIGH`), o que dá uns 50 corações por dia para um casal ativo e 540 para comprar tudo. Também provisórios: os 18 identificadores dos móveis (sofá simples, de veludo e nuvem; tapete redondo, listrado e felpudo; cacto, samambaia e costela-de-adão; luminária simples, de papel e de lua; quadro rabisco, pôr do sol e estrelas; janela simples, com cortinas e com floreira), que o #44 vai desenhar.
+- Casinha (ticket #43, precisa de decisão antes do #45): pôr para dormir não tem limite contra repetição (`careYield` é sempre 100%), então, pela regra do ticket, cada toque em "pôr para dormir" rende 5 corações, sem limite. Com o #45 ligando os corações aos cuidados, o casal poderia juntar corações à vontade tocando nesse botão. Sugestão: pôr para dormir só rende corações quando faz o filhote dormir (ou estende o sono), ou entra no mesmo limite contra repetição só para os corações.
 
 ## Histórico de versões
 

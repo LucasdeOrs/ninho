@@ -1,6 +1,7 @@
 # Ninho
 
-App para casais criarem e cuidarem juntos de uma criatura virtual, cada um do seu celular. Gratuito, com assinatura do casal e itens avulsos.
+App em que o casal monta e cuida junto de uma casinha, cada um do seu celular, com um filhote virtual morando nela.
+Cuidar do filhote rende corações, e com os corações o casal decora a casa. Gratuito, com assinatura do casal e itens avulsos.
 
 ## Leia primeiro, sempre
 

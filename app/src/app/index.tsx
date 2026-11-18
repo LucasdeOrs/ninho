@@ -235,6 +235,11 @@ export default function HomeScreen() {
             variant="secondary"
             onPress={() => router.push('/dev/creatures')}
           />
+          <Button
+            label="Galeria da casinha (dev)"
+            variant="secondary"
+            onPress={() => router.push('/dev/house')}
+          />
           <Button label="Recomeçar o onboarding (dev)" variant="secondary" onPress={resetNest} />
         </View>
       )}

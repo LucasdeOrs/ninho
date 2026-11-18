@@ -25,6 +25,7 @@ jest.mock('@/components/creature/use-creature-animation', () => {
 });
 
 const GALLERY_BUTTON = 'Galeria de criaturas (dev)';
+const HOUSE_GALLERY_BUTTON = 'Galeria da casinha (dev)';
 const RESET_BUTTON = 'Recomeçar o onboarding (dev)';
 const CAREGIVER_GROUP = 'Quem está cuidando (dev)';
 const originalDev = __DEV__;
@@ -471,6 +472,7 @@ describe('<HomeScreen />: development mode', () => {
     await renderHome();
 
     expect(screen.getByRole('button', { name: GALLERY_BUTTON })).toBeTruthy();
+    expect(screen.getByRole('button', { name: HOUSE_GALLERY_BUTTON })).toBeTruthy();
     expect(screen.getByRole('button', { name: RESET_BUTTON })).toBeTruthy();
   });
 
@@ -479,6 +481,7 @@ describe('<HomeScreen />: development mode', () => {
     await renderHome();
 
     expect(screen.queryByText(GALLERY_BUTTON)).toBeNull();
+    expect(screen.queryByText(HOUSE_GALLERY_BUTTON)).toBeNull();
     expect(screen.queryByText(RESET_BUTTON)).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByText(CAREGIVER_GROUP, { includeHiddenElements: true })).toBeNull();

@@ -85,6 +85,7 @@ function RootNavigator() {
         {/* Telas de desenvolvimento: fora do ar no app publicado. */}
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="dev/creatures" options={{ title: 'Galeria de criaturas' }} />
+          <Stack.Screen name="dev/house" options={{ title: 'Galeria da casinha' }} />
         </Stack.Protected>
       </Stack>
     </ThemeProvider>

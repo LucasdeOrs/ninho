@@ -17,11 +17,13 @@ Documento de produto completo: https://claude.ai/artifact/PY68BZ5HuuL5XSAfD7QTQx
 app/                    App React Native + Expo (TypeScript, Expo Router)
   assets/images/        Ícone, splash e favicon (provisórios)
   src/app/              Telas: cada arquivo é uma rota. _layout.tsx: Stack, fonte e tema. +html.tsx: HTML da web
-  src/app/dev/          Telas só de desenvolvimento (protegidas por __DEV__ no _layout.tsx), ex.: galeria de criaturas
+  src/app/dev/          Telas só de desenvolvimento (protegidas por __DEV__ no _layout.tsx), ex.: galerias de criaturas e da casinha
   src/components/       Componentes reutilizáveis (AppText, Button, Card, NeedBar...)
   src/components/creature/  Criaturas em SVG: corpos, rosto por humor e animação (<Creature />)
+  src/components/house/     Sala da casinha em SVG: a sala (<HouseScene />), os 18 móveis e a prévia de um móvel sozinho
   src/constants/        Tema (theme.ts); espécies, humores e cores das criaturas (creatures.ts) e seus nomes em português (creature-labels.ts);
                         textos dos cuidados, das necessidades e da sequência (care-labels.ts)
+                        cores da sala e dos móveis (house.ts) e nomes dos lugares e dos móveis (house-labels.ts)
   src/hooks/            Hooks (useTheme, useHydrated, useNow)
   src/nest/             O ninho do casal (casal, filhote, estado do jogo, histórico): formato e validação (nest.ts), único
                         acesso ao AsyncStorage (nest-storage.ts) e o provider com useNest, que as telas usam (nest-provider.tsx)

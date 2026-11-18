@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react-native';
 import WelcomeScreen from '@/app/onboarding/index';
 
 const GALLERY_BUTTON = 'Galeria de criaturas (dev)';
+const HOUSE_GALLERY_BUTTON = 'Galeria da casinha (dev)';
 const originalDev = __DEV__;
 
 // `__DEV__` is a global read at render time; Jest lets us flip it to simulate a release build.
@@ -28,19 +29,21 @@ describe('<WelcomeScreen />', () => {
     expect(screen.getAllByRole('image', { includeHiddenElements: true })).toHaveLength(3);
   });
 
-  test('shows the creature gallery button in development', async () => {
+  test('shows the gallery buttons in development', async () => {
     setDev(true);
     await render(<WelcomeScreen />);
 
     expect(screen.getByRole('button', { name: GALLERY_BUTTON })).toBeTruthy();
+    expect(screen.getByRole('button', { name: HOUSE_GALLERY_BUTTON })).toBeTruthy();
   });
 
-  test('hides the creature gallery button outside development', async () => {
+  test('hides the gallery buttons outside development', async () => {
     setDev(false);
     await render(<WelcomeScreen />);
 
     expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: GALLERY_BUTTON })).toBeNull();
     expect(screen.queryByText(GALLERY_BUTTON)).toBeNull();
+    expect(screen.queryByText(HOUSE_GALLERY_BUTTON)).toBeNull();
   });
 });

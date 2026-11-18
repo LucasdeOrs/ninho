@@ -130,11 +130,15 @@ export type Furniture = {
  * - `owned`: móveis que o casal já tem (os iniciais desde o começo), sem repetição, na ordem
  *   em que entraram. Um móvel comprado nunca sai daqui;
  * - `placed`: o móvel colocado em cada lugar da sala, sempre um de `owned` e daquele lugar;
- * - `coupleBonusDay`: o último dia do jogo em que o bônus do casal foi pago (`null` = nunca).
+ * - `coupleBonusDay`: o último dia do jogo em que o bônus do casal foi pago (`null` = nunca);
+ * - `careHeartsToday`: quantos corações os cuidados já renderam no último dia do jogo em que
+ *   renderam algo, para o teto diário (`DAILY_CARE_HEARTS_MAX`). Vale só para esse `day`: num
+ *   dia novo, o contador recomeça do 0. `null` = os cuidados nunca renderam corações.
  */
 export type HouseState = {
   hearts: number;
   owned: FurnitureId[];
   placed: Record<HouseSlot, FurnitureId>;
   coupleBonusDay: GameDay | null;
+  careHeartsToday: { day: GameDay; hearts: number } | null;
 };

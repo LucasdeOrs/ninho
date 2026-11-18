@@ -1,4 +1,10 @@
-import { COUPLE_DAY_BONUS_HEARTS, FURNITURE, HEARTS_PER_CARE, STARTER_FURNITURE } from './config';
+import {
+  COUPLE_DAY_BONUS_HEARTS,
+  DAILY_CARE_HEARTS_MAX,
+  FURNITURE,
+  HEARTS_PER_CARE,
+  STARTER_FURNITURE,
+} from './config';
 import { advanceTo, sleepEnd } from './needs';
 import { careYield } from './pet';
 import { bothCaredOn, recordCare } from './streak';
@@ -40,20 +46,29 @@ export function createHouse(): HouseState {
     owned: HOUSE_SLOTS.map((slot) => placed[slot]),
     placed,
     coupleBonusDay: null,
+    careHeartsToday: null,
   };
 }
 
 /** Corações que um cuidado rendeu, separados para a tela poder mostrar cada parte. */
 export type CareReward = {
   house: HouseState;
-  /** Corações do próprio cuidado (0 quando ele não fez diferença no filhote). */
+  /**
+   * Corações do próprio cuidado: 0 quando ele não fez diferença no filhote, e no máximo o que
+   * ainda cabe no teto diário (`DAILY_CARE_HEARTS_MAX`).
+   */
   care: number;
+  /**
+   * O teto diário cortou corações deste cuidado, no todo ou em parte: ele teria rendido mais
+   * se o casal ainda não tivesse juntado o máximo de hoje. Serve para a tela explicar.
+   */
+  dailyCapReached: boolean;
   /** Bônus do casal pago neste cuidado: `COUPLE_DAY_BONUS_HEARTS` ou 0. */
   coupleBonus: number;
 };
 
 /**
- * Corações do próprio cuidado (sem o bônus do casal). Regra: um cuidado só rende corações
+ * Corações do próprio cuidado (sem o bônus do casal e sem o teto diário). Regra: um cuidado só rende corações
  * quando faz diferença no filhote, para que tocar no mesmo botão sem parar não junte corações.
  * - Alimentar, dar banho e brincar: `HEARTS_PER_CARE` × `careYield`, arredondado para baixo
  *   (a repetição que rende 0% não dá nada).
@@ -80,9 +95,13 @@ function careHearts(pet: PetState, action: CareAction): number {
  * é dele que saem o rendimento do limite contra repetição e quem já cuidou no dia.
  *
  * - O cuidado só rende corações quando faz diferença no filhote (ver `careHearts`).
+ * - Teto diário: os corações dos cuidados do dia do jogo (os dois do casal somados, contados em
+ *   `careHeartsToday`) param em `DAILY_CARE_HEARTS_MAX`. O cuidado que passaria do teto rende
+ *   só o que falta; os seguintes rendem 0, com `dailyCapReached`. Num dia novo o contador
+ *   recomeça. Um cuidado de um dia anterior ao do contador (fora de ordem) não rende nada.
  * - Bônus do casal: no cuidado que faz os dois terem cuidado no mesmo dia do jogo (Brasília),
  *   soma `COUPLE_DAY_BONUS_HEARTS`, no máximo uma vez por dia, e guarda o dia em
- *   `coupleBonusDay`. Se a casa só passou a existir depois que os dois já tinham cuidado no
+ *   `coupleBonusDay`. Fica fora do teto diário. Se a casa só passou a existir depois que os dois já tinham cuidado no
  *   dia, o próximo cuidado desse dia paga o bônus que faltava.
  *
  * Exemplo:
@@ -93,7 +112,13 @@ function careHearts(pet: PetState, action: CareAction): number {
  */
 export function rewardCare(house: HouseState, pet: PetState, action: CareAction): CareReward {
   const day = toGameDay(action.at);
-  const care = careHearts(pet, action);
+  const full = careHearts(pet, action);
+  const counter = house.careHeartsToday;
+  const earlierDay = counter !== null && day < counter.day;
+  const earnedToday = counter !== null && counter.day === day ? counter.hearts : 0;
+  const room = earlierDay ? 0 : Math.max(0, DAILY_CARE_HEARTS_MAX - earnedToday);
+  const care = Math.min(full, room);
+  const careHeartsToday = earlierDay || care === 0 ? counter : { day, hearts: earnedToday + care };
 
   const bothCared = bothCaredOn(recordCare(pet.streak, action.by, day), day);
   const alreadyPaid = house.coupleBonusDay !== null && house.coupleBonusDay >= day;
@@ -105,8 +130,10 @@ export function rewardCare(house: HouseState, pet: PetState, action: CareAction)
       ...house,
       hearts: house.hearts + care + coupleBonus,
       coupleBonusDay: paysBonus ? day : house.coupleBonusDay,
+      careHeartsToday,
     },
     care,
+    dailyCapReached: care < full,
     coupleBonus,
   };
 }

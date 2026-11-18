@@ -178,6 +178,16 @@ export const HEARTS_PER_CARE = 5;
 export const COUPLE_DAY_BONUS_HEARTS = 10;
 
 /**
+ * Teto diário: os corações que vêm dos cuidados (somando os dois do casal) param em 60 por dia
+ * do jogo (Brasília). Depois disso o cuidado continua valendo para o filhote, mas não rende
+ * corações; o bônus do casal fica fora do teto. Por quê: a conta de referência é uns 40
+ * corações de cuidados por dia (8 cuidados) mais 10 de bônus; 60 deixa folga para um casal
+ * muito ativo, mas fecha qualquer jeito de juntar corações sem fim (por exemplo, alternar um
+ * cuidado que acorda o filhote com "pôr para dormir").
+ */
+export const DAILY_CARE_HEARTS_MAX = 60;
+
+/**
  * Preços das opções de cada lugar da sala: a inicial é de graça (o casal já começa com ela
  * colocada), uma opção mais em conta e uma mais cara. A mais em conta sai com uns 6 cuidados
  * e a mais cara com pouco mais de um dia de casal ativo.

@@ -16,6 +16,7 @@ import {
   placeFurniture,
   rewardCare,
 } from '../house';
+import { advanceTo } from '../needs';
 import { applyCare, createPet } from '../pet';
 import { GameInputError, MINUTE_MS, toGameDay } from '../time';
 import {
@@ -194,10 +195,60 @@ describe('rewardCare: hearts per care', () => {
     expect(earned.map((e) => e.care)).toEqual([5, 5]);
   });
 
-  test('sleep has no repetition limit, so it always gives full hearts', () => {
-    const { earned } = play([0, 1, 2].map((m) => care('sleep', 'ana', T + m * MINUTE_MS)));
+  test('putting an awake pet to sleep gives HEARTS_PER_CARE', () => {
+    const { pet, earned } = play([care('sleep', 'ana', T)]);
 
-    expect(earned.map((e) => e.care)).toEqual([5, 5, 5]);
+    expect(pet.sleepingUntil).not.toBeNull();
+    expect(earned).toEqual([{ care: HEARTS_PER_CARE, coupleBonus: 0 }]);
+  });
+
+  test('putting a pet that is already asleep to sleep gives nothing, whoever does it', () => {
+    const { earned } = play([care('sleep', 'ana', T), care('sleep', 'bia', T + 30 * MINUTE_MS)]);
+
+    expect(earned.map((e) => e.care)).toEqual([HEARTS_PER_CARE, 0]);
+  });
+
+  test('tapping "sleep" many times in a row does not add up', () => {
+    const { house, earned } = play(
+      [0, 0, 1, 2, 3].map((m) => care('sleep', 'ana', T + m * MINUTE_MS)),
+    );
+
+    expect(earned.map((e) => e.care)).toEqual([HEARTS_PER_CARE, 0, 0, 0, 0]);
+    expect(house.hearts).toBe(HEARTS_PER_CARE);
+  });
+
+  test('a pet napping on its own is already asleep: putting it to sleep gives nothing', () => {
+    // Energia 3 acaba em 1 h pela queda natural, e ele cochila sozinho.
+    const tired: PetState = { ...createPet(T), needs: { ...createPet(T).needs, energy: 3 } };
+    const at = T + 90 * MINUTE_MS;
+
+    expect(advanceTo(tired, at).sleepingUntil).not.toBeNull();
+    expect(rewardCare(createHouse(), tired, care('sleep', 'ana', at)).care).toBe(0);
+  });
+
+  test('with full energy the pet does not fall asleep, so it gives nothing', () => {
+    const rested: PetState = { ...createPet(T), needs: { ...createPet(T).needs, energy: 100 } };
+
+    expect(applyCare(rested, care('sleep', 'ana', T), T).sleepingUntil).toBeNull();
+    expect(rewardCare(createHouse(), rested, care('sleep', 'ana', T)).care).toBe(0);
+  });
+
+  test('once the pet woke up, putting it to sleep again gives hearts again', () => {
+    // Com energia 80, o sono termina em 1,6 h, quando a energia enche.
+    const afterWakingUp = T + 2 * 60 * MINUTE_MS;
+    const { earned } = play([care('sleep', 'ana', T), care('sleep', 'ana', afterWakingUp)]);
+
+    expect(earned.map((e) => e.care)).toEqual([HEARTS_PER_CARE, HEARTS_PER_CARE]);
+  });
+
+  test('a care that wakes the pet up lets the next "sleep" count again', () => {
+    const { earned } = play([
+      care('sleep', 'ana', T),
+      care('feed', 'ana', T + MINUTE_MS),
+      care('sleep', 'ana', T + 2 * MINUTE_MS),
+    ]);
+
+    expect(earned.map((e) => e.care)).toEqual([HEARTS_PER_CARE, HEARTS_PER_CARE, HEARTS_PER_CARE]);
   });
 
   test('does not change the given house or pet', () => {
@@ -239,6 +290,12 @@ describe('rewardCare: couple bonus', () => {
     ]);
 
     expect(earned[3]).toEqual({ care: 0, coupleBonus: COUPLE_DAY_BONUS_HEARTS });
+  });
+
+  test('is paid by a "sleep" that gives no hearts of its own (the pet was already asleep)', () => {
+    const { earned } = play([care('sleep', 'ana', T), care('sleep', 'bia', T + MINUTE_MS)]);
+
+    expect(earned[1]).toEqual({ care: 0, coupleBonus: COUPLE_DAY_BONUS_HEARTS });
   });
 
   test('is not paid twice on the same game day', () => {

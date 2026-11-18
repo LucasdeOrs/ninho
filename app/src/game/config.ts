@@ -163,9 +163,11 @@ export const MAX_CLOCK_SKEW_MINUTES = 5;
  */
 
 /**
- * Corações por cuidado aceito, multiplicados pelo rendimento do limite contra repetição
- * (`careYield`) e arredondados para baixo: 5 a 100%, 2 a 50%, 1 a 25% e nada a 0%. Assim
- * repetir o mesmo cuidado em seguida não vira um jeito fácil de juntar corações.
+ * Corações por cuidado aceito que faz diferença no filhote (ver `rewardCare` em `house.ts`).
+ * Alimentar, dar banho e brincar multiplicam pelo rendimento do limite contra repetição
+ * (`careYield`), arredondado para baixo: 5 a 100%, 2 a 50%, 1 a 25% e nada a 0%. Pôr para
+ * dormir rende o valor cheio só quando o filhote estava acordado e passa a dormir. Assim
+ * repetir um cuidado em seguida não vira um jeito fácil de juntar corações.
  */
 export const HEARTS_PER_CARE = 5;
 

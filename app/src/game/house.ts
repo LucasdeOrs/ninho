@@ -1,4 +1,5 @@
 import { COUPLE_DAY_BONUS_HEARTS, FURNITURE, HEARTS_PER_CARE, STARTER_FURNITURE } from './config';
+import { advanceTo, sleepEnd } from './needs';
 import { careYield } from './pet';
 import { bothCaredOn, recordCare } from './streak';
 import { toGameDay } from './time';
@@ -45,19 +46,40 @@ export function createHouse(): HouseState {
 /** Corações que um cuidado rendeu, separados para a tela poder mostrar cada parte. */
 export type CareReward = {
   house: HouseState;
-  /** Corações do próprio cuidado: `HEARTS_PER_CARE` × rendimento, arredondado para baixo. */
+  /** Corações do próprio cuidado (0 quando ele não fez diferença no filhote). */
   care: number;
   /** Bônus do casal pago neste cuidado: `COUPLE_DAY_BONUS_HEARTS` ou 0. */
   coupleBonus: number;
 };
 
 /**
+ * Corações do próprio cuidado (sem o bônus do casal). Regra: um cuidado só rende corações
+ * quando faz diferença no filhote, para que tocar no mesmo botão sem parar não junte corações.
+ * - Alimentar, dar banho e brincar: `HEARTS_PER_CARE` × `careYield`, arredondado para baixo
+ *   (a repetição que rende 0% não dá nada).
+ * - Pôr para dormir não tem limite contra repetição, então só rende `HEARTS_PER_CARE` quando o
+ *   filhote estava acordado e passa a dormir. Pôr para dormir quem já dorme (inclusive no
+ *   cochilo sozinho) ou quem está com a energia cheia (não chega a dormir) rende 0.
+ *
+ * `pet` é o estado de antes do cuidado; o tempo até `action.at` é aplicado aqui para saber se
+ * o filhote já dormia nesse instante.
+ */
+function careHearts(pet: PetState, action: CareAction): number {
+  if (action.kind === 'sleep') {
+    const current = advanceTo(pet, action.at);
+    const fallsAsleep =
+      current.sleepingUntil === null && sleepEnd(current.needs.energy, action.at) !== null;
+    return fallsAsleep ? HEARTS_PER_CARE : 0;
+  }
+  return Math.floor(HEARTS_PER_CARE * careYield(pet, action.kind, action.at));
+}
+
+/**
  * Soma à casa os corações do cuidado `action`. Chame só para um cuidado aceito (depois de
  * `applyCare` não lançar erro), passando em `pet` o estado do filhote **de antes** do cuidado:
  * é dele que saem o rendimento do limite contra repetição e quem já cuidou no dia.
  *
- * - O cuidado rende `HEARTS_PER_CARE` × `careYield`, arredondado para baixo (repetição que
- *   rende 0% não dá corações).
+ * - O cuidado só rende corações quando faz diferença no filhote (ver `careHearts`).
  * - Bônus do casal: no cuidado que faz os dois terem cuidado no mesmo dia do jogo (Brasília),
  *   soma `COUPLE_DAY_BONUS_HEARTS`, no máximo uma vez por dia, e guarda o dia em
  *   `coupleBonusDay`. Se a casa só passou a existir depois que os dois já tinham cuidado no
@@ -71,7 +93,7 @@ export type CareReward = {
  */
 export function rewardCare(house: HouseState, pet: PetState, action: CareAction): CareReward {
   const day = toGameDay(action.at);
-  const care = Math.floor(HEARTS_PER_CARE * careYield(pet, action.kind, action.at));
+  const care = careHearts(pet, action);
 
   const bothCared = bothCaredOn(recordCare(pet.streak, action.by, day), day);
   const alreadyPaid = house.coupleBonusDay !== null && house.coupleBonusDay >= day;

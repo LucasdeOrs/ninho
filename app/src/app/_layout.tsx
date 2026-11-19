@@ -3,12 +3,13 @@ import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
 import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useMemo } from 'react';
 
+import { HeaderBackButton } from '@/components/header-back-button';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { useStackScreenOptions } from '@/hooks/use-stack-screen-options';
 import { useTheme } from '@/hooks/use-theme';
@@ -24,6 +25,15 @@ export default function RootLayout() {
       <RootNavigator />
     </NestProvider>
   );
+}
+
+/** Volta para a casinha: pela pilha, ou trocando a tela quando não há para onde voltar. */
+function backToHome() {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace('/');
+  }
 }
 
 function RootNavigator() {
@@ -78,6 +88,16 @@ function RootNavigator() {
         {/* Quem já criou o filhote vai direto para ele; quem não criou só vê o onboarding. */}
         <Stack.Protected guard={hasNest}>
           <Stack.Screen name="index" options={{ title: 'Ninho', headerShown: false }} />
+          <Stack.Screen
+            name="decorate"
+            options={{
+              title: 'Decorar a casinha',
+              // Botão voltar próprio: o padrão é anunciado em inglês na web. Aberta direto pelo
+              // endereço (página recarregada na web), a tela não tem para onde voltar: vai para
+              // a casinha.
+              headerLeft: () => <HeaderBackButton onPress={backToHome} />,
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!hasNest}>
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />

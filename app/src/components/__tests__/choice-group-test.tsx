@@ -113,4 +113,22 @@ describe('<ChoiceGroup />', () => {
       backgroundColor: Colors.dark.surfaceMuted,
     });
   });
+
+  test('shows a description under each name and announces it after the name', async () => {
+    await render(
+      <ChoiceGroup
+        label="Opções"
+        options={[
+          { value: 'a', label: 'Sofá simples', description: 'Na sala' },
+          { value: 'b', label: 'Sofá de veludo' },
+        ]}
+        value="a"
+        onChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByText('Na sala')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Sofá simples, Na sala' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Sofá de veludo' })).not.toBeChecked();
+  });
 });

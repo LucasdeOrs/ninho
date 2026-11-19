@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 import { AccessibilityInfo, Platform } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
@@ -276,6 +277,17 @@ describe('<HomeScreen />: the house and its hearts', () => {
     expect(await screen.findByText(message)).toBeTruthy();
     expect(announce).toHaveBeenLastCalledWith(message);
     expect(within(screen.getByTestId('heart-balance')).getByText('20 corações')).toBeTruthy();
+  });
+});
+
+describe('<HomeScreen />: decorating', () => {
+  test('the "Decorar a casinha" button opens the decorating screen', async () => {
+    const push = jest.spyOn(router, 'push').mockImplementation(() => {});
+    await renderHome();
+
+    await press('Decorar a casinha');
+
+    expect(push).toHaveBeenCalledWith('/decorate');
   });
 });
 

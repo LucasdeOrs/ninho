@@ -9,13 +9,16 @@ import {
   type PropsWithChildren,
 } from 'react';
 
-import type { CareKind } from '@/game';
+import type { CareKind, HouseSlot } from '@/game';
 import {
   careForPet,
+  decorateHouse,
   type CareHearts,
   type CaregiverId,
   type CareRecord,
   type CareResult,
+  type DecorateRefusal,
+  type DecorateResult,
   type Nest,
 } from '@/nest/nest';
 import { clearNest, loadNest, saveNest } from '@/nest/nest-storage';
@@ -43,6 +46,36 @@ export type CareOutcome =
       reason: 'rejected' | 'not-saved' | 'failed';
     };
 
+/** Resultado de um pedido da tela de decorar (comprar e colocar, ou só colocar, um móvel). */
+export type DecorateOutcome =
+  | {
+      ok: true;
+      /** O ninho depois da mudança (o mesmo que `useNest` passa a entregar). */
+      nest: Nest;
+      /** Se o móvel foi comprado agora (`false` quando o casal já o tinha). */
+      bought: boolean;
+      /** Corações descontados do saldo: o preço, ou 0 se o móvel já era do casal. */
+      spent: number;
+    }
+  | {
+      ok: false;
+      reason: 'not-enough-hearts';
+      /** Quantos corações faltam para comprar o móvel. */
+      missing: number;
+    }
+  | {
+      ok: false;
+      /**
+       * - os outros motivos de `DecorateRefusal`: as regras da casinha recusaram (móvel que não
+       *   existe, de outro lugar...);
+       * - `rejected`: não há ninho para decorar (o mesmo motivo de `care` sem ninho);
+       * - `not-saved`: o aparelho não conseguiu gravar;
+       * - `failed`: erro inesperado (não previsto pelas regras).
+       * Em todos os casos, nada mudou: nem os corações, nem os móveis.
+       */
+      reason: Exclude<DecorateRefusal, 'not-enough-hearts'> | 'rejected' | 'not-saved' | 'failed';
+    };
+
 export type NestContextValue = {
   /** `true` enquanto o ninho salvo ainda está sendo lido do aparelho. */
   loading: boolean;
@@ -60,6 +93,13 @@ export type NestContextValue = {
    * deu certo.
    */
   care: (kind: CareKind, by: CaregiverId) => Promise<CareOutcome>;
+  /**
+   * Coloca o móvel `id` no lugar `slot` da sala e salva, comprando antes com os corações se o
+   * casal ainda não o tem (`decorateHouse`, numa gravação só: nunca se gasta corações sem
+   * ganhar o móvel). Entra na mesma fila de `care`, `createNest` e `resetNest`. Nunca rejeita,
+   * nem com erro inesperado: o resultado diz se deu certo.
+   */
+  decorate: (slot: HouseSlot, id: string) => Promise<DecorateOutcome>;
 };
 
 const NestContext = createContext<NestContextValue | null>(null);
@@ -156,9 +196,37 @@ export function NestProvider({ children }: PropsWithChildren) {
     [enqueue, show],
   );
 
+  const decorate = useCallback(
+    (slot: HouseSlot, id: string): Promise<DecorateOutcome> =>
+      enqueue(async (): Promise<DecorateOutcome> => {
+        const current = nestRef.current;
+        if (current === null) {
+          return { ok: false, reason: 'rejected' };
+        }
+        let result: DecorateResult;
+        try {
+          result = decorateHouse(current, slot, id);
+        } catch {
+          // Erro que não é das regras da casinha (dado inesperado): a tela mostra uma mensagem.
+          return { ok: false, reason: 'failed' };
+        }
+        if (!result.ok) {
+          return result;
+        }
+        try {
+          await saveNest(result.nest);
+        } catch {
+          return { ok: false, reason: 'not-saved' };
+        }
+        show(result.nest);
+        return result;
+      }),
+    [enqueue, show],
+  );
+
   const value = useMemo<NestContextValue>(
-    () => ({ ...state, createNest, resetNest, care }),
-    [state, createNest, resetNest, care],
+    () => ({ ...state, createNest, resetNest, care, decorate }),
+    [state, createNest, resetNest, care, decorate],
   );
 
   return <NestContext value={value}>{children}</NestContext>;

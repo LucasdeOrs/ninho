@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
-import { Slot } from 'expo-router';
-import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { router, Slot } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as SplashScreen from 'expo-splash-screen';
 import { Text } from 'react-native';
 
@@ -22,18 +22,26 @@ function HomeStub() {
   return <Text>Tela do filhote</Text>;
 }
 
+function DecorateStub() {
+  return <Text>Tela de decorar</Text>;
+}
+
 function OnboardingStub() {
   return <Text>Tela inicial</Text>;
 }
 
 // Sem ninho salvo, a primeira tela é o onboarding ("Tela inicial").
-function renderApp() {
-  return renderRouter({
-    _layout: RootLayout,
-    index: HomeStub,
-    'onboarding/_layout': () => <Slot />,
-    'onboarding/index': OnboardingStub,
-  });
+function renderApp(initialUrl?: string) {
+  return renderRouter(
+    {
+      _layout: RootLayout,
+      index: HomeStub,
+      decorate: DecorateStub,
+      'onboarding/_layout': () => <Slot />,
+      'onboarding/index': OnboardingStub,
+    },
+    initialUrl === undefined ? undefined : { initialUrl },
+  );
 }
 
 /** Espera a leitura do ninho salvo terminar (ela é assíncrona). */
@@ -125,6 +133,45 @@ describe('RootLayout', () => {
     expect(screen).toHavePathname('/');
     expect(screen.getByText('Tela do filhote')).toBeTruthy();
     expect(screen.queryByText('Tela inicial')).toBeNull();
+  });
+
+  test('opens the decorating screen with its title and a back button in Portuguese', async () => {
+    await saveNest(makeNest());
+    jest.mocked(useFonts).mockReturnValue([true, null]);
+    await renderApp();
+    await nestRead();
+
+    await act(() => router.push('/decorate'));
+
+    expect(screen).toHavePathname('/decorate');
+    expect(screen.getByText('Tela de decorar')).toBeTruthy();
+    // O título vai para o cabeçalho nativo da pilha, como propriedade.
+    expect(
+      screen.container.queryAll((node) => node.props.title === 'Decorar a casinha').length,
+    ).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen).toHavePathname('/');
+  });
+
+  test('the back button of a decorating screen opened by its address goes to the house', async () => {
+    await saveNest(makeNest());
+    jest.mocked(useFonts).mockReturnValue([true, null]);
+    await renderApp('/decorate');
+    await nestRead();
+
+    expect(screen.getByText('Tela de decorar')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen).toHavePathname('/');
+    expect(screen.getByText('Tela do filhote')).toBeTruthy();
+  });
+
+  test('the decorating screen is out of reach without a nest', async () => {
+    jest.mocked(useFonts).mockReturnValue([true, null]);
+    await renderApp('/decorate');
+    await nestRead();
+
+    expect(screen.queryByText('Tela de decorar')).toBeNull();
   });
 
   test('keeps the splash prevented from auto hiding at startup', () => {

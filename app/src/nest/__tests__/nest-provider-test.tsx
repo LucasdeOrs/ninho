@@ -3,9 +3,15 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { NestProvider, useNest, type CareOutcome } from '@/nest/nest-provider';
 import { loadNest, NEST_STORAGE_KEY, saveNest } from '@/nest/nest-storage';
-import { COUPLE_DAY_BONUS_HEARTS, HEARTS_PER_CARE, HOUR_MS } from '@/game';
+import {
+  COUPLE_DAY_BONUS_HEARTS,
+  createHouse,
+  FURNITURE_PRICE_LOW,
+  HEARTS_PER_CARE,
+  HOUR_MS,
+} from '@/game';
 import * as nestModule from '@/nest/nest';
-import { careForPet } from '@/nest/nest';
+import { careForPet, decorateHouse } from '@/nest/nest';
 import { makeNest, TEST_BORN_AT } from '@/test-utils/nest';
 
 /** Monta o provider e espera a leitura do ninho salvo terminar. */
@@ -279,6 +285,145 @@ describe('care', () => {
       outcome = await result.current.care('feed', 'me');
     });
 
+    expect(outcome).toEqual({ ok: false, reason: 'rejected' });
+    expect(result.current.nest).toBeNull();
+  });
+});
+
+describe('decorate', () => {
+  const NOW = TEST_BORN_AT + HOUR_MS;
+  /** Um ninho com corações para uma compra de 30 e mais 5. */
+  const rich = () => makeNest({ house: { ...createHouse(), hearts: FURNITURE_PRICE_LOW + 5 } });
+
+  beforeEach(async () => {
+    await saveNest(rich());
+    jest.spyOn(Date, 'now').mockReturnValue(NOW);
+  });
+
+  test('buys and places a piece, saves it and delivers the new nest', async () => {
+    const { result } = await renderNest();
+    const expected = decorateHouse(rich(), 'sofa', 'sofa-velvet');
+    if (!expected.ok) throw new Error('recusado');
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.decorate('sofa', 'sofa-velvet');
+    });
+
+    expect(outcome).toEqual({
+      ok: true,
+      nest: expected.nest,
+      bought: true,
+      spent: FURNITURE_PRICE_LOW,
+    });
+    expect(result.current.nest).toEqual(expected.nest);
+    expect(await loadNest()).toEqual(expected.nest);
+    expect((await loadNest())?.house.hearts).toBe(5);
+  });
+
+  test('two quick taps on the same purchase charge only once', async () => {
+    const { result } = await renderNest();
+
+    let outcomes: unknown[] = [];
+    await act(async () => {
+      outcomes = await Promise.all([
+        result.current.decorate('sofa', 'sofa-velvet'),
+        result.current.decorate('sofa', 'sofa-velvet'),
+      ]);
+    });
+
+    expect(outcomes).toEqual([
+      expect.objectContaining({ ok: true, bought: true, spent: FURNITURE_PRICE_LOW }),
+      expect.objectContaining({ ok: true, bought: false, spent: 0 }),
+    ]);
+    expect((await loadNest())?.house.hearts).toBe(5);
+  });
+
+  test('runs in the same queue as the cares: the hearts of a care are not lost', async () => {
+    const { result } = await renderNest();
+
+    await act(async () => {
+      await Promise.all([
+        result.current.care('feed', 'me'),
+        result.current.decorate('sofa', 'sofa-velvet'),
+        result.current.care('play', 'me'),
+      ]);
+    });
+
+    const saved = await loadNest();
+    expect(saved?.house.hearts).toBe(5 + HEARTS_PER_CARE * 2);
+    expect(saved?.house.placed.sofa).toBe('sofa-velvet');
+    expect(saved?.history).toHaveLength(2);
+  });
+
+  test('reports missing hearts and changes nothing', async () => {
+    const { result } = await renderNest();
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.decorate('sofa', 'sofa-cloud');
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: 'not-enough-hearts', missing: 25 });
+    expect(result.current.nest).toEqual(rich());
+  });
+
+  test('reports a change the house rules refuse', async () => {
+    const { result } = await renderNest();
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.decorate('sofa', 'rug-striped');
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: 'wrong-slot' });
+    expect(result.current.nest).toEqual(rich());
+  });
+
+  test('a purchase that could not be saved loses neither hearts nor furniture', async () => {
+    const { result } = await renderNest();
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('cheio'));
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.decorate('sofa', 'sofa-velvet');
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: 'not-saved' });
+    expect(result.current.nest).toEqual(rich());
+    expect(await loadNest()).toEqual(rich());
+
+    await act(async () => {
+      outcome = await result.current.decorate('sofa', 'sofa-velvet');
+    });
+    expect(outcome).toMatchObject({ ok: true, bought: true });
+  });
+
+  test('turns an unexpected error into a result, without rejecting', async () => {
+    const { result } = await renderNest();
+    jest.spyOn(nestModule, 'decorateHouse').mockImplementationOnce(() => {
+      throw new TypeError('inesperado');
+    });
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.decorate('sofa', 'sofa-velvet');
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: 'failed' });
+    expect(result.current.nest).toEqual(rich());
+  });
+
+  test('refuses to decorate when there is no nest', async () => {
+    await AsyncStorage.clear();
+    const { result } = await renderNest();
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.decorate('sofa', 'sofa-velvet');
+    });
+
+    // O mesmo motivo de um cuidado sem ninho.
     expect(outcome).toEqual({ ok: false, reason: 'rejected' });
     expect(result.current.nest).toBeNull();
   });

@@ -66,4 +66,19 @@ describe('<ChoiceGroup /> on the web', () => {
   test('hides the visible title from the screen reader, since the group already has the label', () => {
     expect(renderHtml('mint')).toMatch(/<div[^>]*aria-hidden="true"[^>]*>Cor<\/div>/);
   });
+
+  test('announces the description after the name', () => {
+    const html = renderToStaticMarkup(
+      <ChoiceGroup
+        label="Opções"
+        options={[{ value: 'a', label: 'Sofá de veludo', description: 'À venda: 30 corações' }]}
+        value="a"
+        onChange={() => {}}
+      />,
+    );
+
+    expect(tagsWithRole(html, 'radio')[0]).toContain(
+      'aria-label="Sofá de veludo, À venda: 30 corações"',
+    );
+  });
 });

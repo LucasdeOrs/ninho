@@ -4,6 +4,8 @@ import {
   createHouse,
   createPet,
   DAILY_CARE_HEARTS_MAX,
+  FURNITURE_PRICE_HIGH,
+  FURNITURE_PRICE_LOW,
   HEARTS_PER_CARE,
   HOUR_MS,
   MINUTE_MS,
@@ -16,6 +18,7 @@ import {
   buildNest,
   careForPet,
   caresOn,
+  decorateHouse,
   HISTORY_LIMIT,
   NAME_MAX_LENGTH,
   NAME_TOO_LONG_MESSAGE,
@@ -604,5 +607,109 @@ describe('caresOn', () => {
 
   test('returns an empty list when nobody cared that day', () => {
     expect(caresOn([], 0)).toEqual([]);
+  });
+});
+
+describe('decorateHouse', () => {
+  /** Um ninho com `hearts` corações e, se pedido, outra casa por cima. */
+  function nestWith(hearts: number, house: Partial<HouseState> = {}) {
+    return makeNest({ house: { ...createHouse(), hearts, ...house } });
+  }
+
+  test('buys a piece the couple does not have and places it, in one step', () => {
+    const nest = nestWith(FURNITURE_PRICE_LOW + 2);
+
+    const result = decorateHouse(nest, 'sofa', 'sofa-velvet');
+
+    expect(result).toEqual({
+      ok: true,
+      nest: {
+        ...nest,
+        house: {
+          ...nest.house,
+          hearts: 2,
+          owned: [...nest.house.owned, 'sofa-velvet'],
+          placed: { ...nest.house.placed, sofa: 'sofa-velvet' },
+        },
+      },
+      bought: true,
+      spent: FURNITURE_PRICE_LOW,
+    });
+  });
+
+  test('buys with exactly the price, leaving 0 hearts', () => {
+    const result = decorateHouse(nestWith(FURNITURE_PRICE_HIGH), 'lamp', 'lamp-moon');
+
+    expect(result).toMatchObject({ ok: true, bought: true, spent: FURNITURE_PRICE_HIGH });
+    if (!result.ok) throw new Error('recusado');
+    expect(result.nest.house.hearts).toBe(0);
+    expect(result.nest.house.placed.lamp).toBe('lamp-moon');
+  });
+
+  test('places a piece the couple already has for free, and the one that leaves is kept', () => {
+    const nest = nestWith(7, {
+      owned: [...createHouse().owned, 'rug-fluffy'],
+    });
+
+    const result = decorateHouse(nest, 'rug', 'rug-fluffy');
+
+    expect(result).toMatchObject({ ok: true, bought: false, spent: 0 });
+    if (!result.ok) throw new Error('recusado');
+    expect(result.nest.house.hearts).toBe(7);
+    expect(result.nest.house.placed.rug).toBe('rug-fluffy');
+    expect(result.nest.house.owned).toContain('rug-round');
+
+    const back = decorateHouse(result.nest, 'rug', 'rug-round');
+    expect(back).toMatchObject({ ok: true, bought: false, spent: 0 });
+    if (!back.ok) throw new Error('recusado');
+    expect(back.nest.house.placed.rug).toBe('rug-round');
+  });
+
+  test('placing the piece that is already there changes nothing and costs nothing', () => {
+    const nest = nestWith(3);
+
+    const result = decorateHouse(nest, 'sofa', 'sofa-plain');
+
+    expect(result).toEqual({ ok: true, nest, bought: false, spent: 0 });
+  });
+
+  test('refuses to buy without enough hearts and says how many are missing', () => {
+    const nest = nestWith(FURNITURE_PRICE_HIGH - 12);
+
+    expect(decorateHouse(nest, 'sofa', 'sofa-cloud')).toEqual({
+      ok: false,
+      reason: 'not-enough-hearts',
+      missing: 12,
+    });
+    expect(decorateHouse(nestWith(0), 'plant', 'plant-fern')).toEqual({
+      ok: false,
+      reason: 'not-enough-hearts',
+      missing: FURNITURE_PRICE_LOW,
+    });
+  });
+
+  test('refuses a piece of another slot before buying anything', () => {
+    const nest = nestWith(100);
+
+    expect(decorateHouse(nest, 'sofa', 'rug-striped')).toEqual({
+      ok: false,
+      reason: 'wrong-slot',
+    });
+  });
+
+  test('refuses a piece that does not exist', () => {
+    expect(decorateHouse(nestWith(100), 'sofa', 'sofa-gold')).toEqual({
+      ok: false,
+      reason: 'unknown-furniture',
+    });
+  });
+
+  test('does not change the nest it received', () => {
+    const nest = nestWith(FURNITURE_PRICE_LOW);
+    const copy = structuredClone(nest);
+
+    decorateHouse(nest, 'window', 'window-curtains');
+
+    expect(nest).toEqual(copy);
   });
 });

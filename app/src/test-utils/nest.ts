@@ -1,4 +1,4 @@
-import { createPet } from '@/game';
+import { createHouse, createPet } from '@/game';
 import { NEST_VERSION, type Nest } from '@/nest/nest';
 
 /** Nascimento do filhote dos testes. */
@@ -12,6 +12,7 @@ export function makeNest(overrides: Partial<Omit<Nest, 'version'>> = {}): Nest {
     pet: { name: 'Bolinha', species: 'sprout', color: 'mint', bornAt: TEST_BORN_AT },
     game: createPet(TEST_BORN_AT),
     history: [],
+    house: createHouse(),
     ...overrides,
   };
 }

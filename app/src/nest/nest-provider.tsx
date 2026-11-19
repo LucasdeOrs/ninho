@@ -68,11 +68,12 @@ export type DecorateOutcome =
       /**
        * - os outros motivos de `DecorateRefusal`: as regras da casinha recusaram (móvel que não
        *   existe, de outro lugar...);
+       * - `rejected`: não há ninho para decorar (o mesmo motivo de `care` sem ninho);
        * - `not-saved`: o aparelho não conseguiu gravar;
        * - `failed`: erro inesperado (não previsto pelas regras).
        * Em todos os casos, nada mudou: nem os corações, nem os móveis.
        */
-      reason: Exclude<DecorateRefusal, 'not-enough-hearts'> | 'not-saved' | 'failed';
+      reason: Exclude<DecorateRefusal, 'not-enough-hearts'> | 'rejected' | 'not-saved' | 'failed';
     };
 
 export type NestContextValue = {
@@ -200,7 +201,7 @@ export function NestProvider({ children }: PropsWithChildren) {
       enqueue(async (): Promise<DecorateOutcome> => {
         const current = nestRef.current;
         if (current === null) {
-          return { ok: false, reason: 'failed' };
+          return { ok: false, reason: 'rejected' };
         }
         let result: DecorateResult;
         try {

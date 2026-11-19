@@ -423,7 +423,8 @@ describe('decorate', () => {
       outcome = await result.current.decorate('sofa', 'sofa-velvet');
     });
 
-    expect(outcome).toEqual({ ok: false, reason: 'failed' });
+    // O mesmo motivo de um cuidado sem ninho.
+    expect(outcome).toEqual({ ok: false, reason: 'rejected' });
     expect(result.current.nest).toBeNull();
   });
 });

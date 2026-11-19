@@ -95,6 +95,7 @@ describe('<DecorateScreen />: what it shows', () => {
 
   test('switching slots shows the options of the new slot', async () => {
     await renderDecorate(0);
+    expect(screen.queryByRole('radio', { name: 'Sofá simples, Na sala' })).not.toBeNull();
 
     await fireEvent.press(radio('Tapete'));
 
@@ -103,7 +104,7 @@ describe('<DecorateScreen />: what it shows', () => {
     expect(radio('Tapete redondo, Na sala')).toBeChecked();
     expect(radio('Tapete listrado, À venda: 30 corações')).toBeTruthy();
     expect(radio('Tapete felpudo, À venda: 60 corações')).toBeTruthy();
-    expect(screen.queryByText('Sofá simples, Na sala')).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Sofá simples, Na sala' })).toBeNull();
   });
 
   test('renders nothing while there is no nest', async () => {

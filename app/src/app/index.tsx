@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ChoiceGroup } from '@/components/choice-group';
 import { Creature } from '@/components/creature/creature';
+import { FeedbackMessage } from '@/components/feedback-message';
 import { HeartBalance } from '@/components/house/heart-balance';
 import { HouseScene, petSizeForScene } from '@/components/house/house-scene';
 import { NeedBar } from '@/components/need-bar';
@@ -23,10 +24,9 @@ import {
   NEED_LABELS,
   needValueText,
   streakText,
-  type FeedbackTone,
 } from '@/constants/care-labels';
 import { creatureLook } from '@/constants/creature-labels';
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import {
   CARE_KINDS,
   formatGameTime,
@@ -37,23 +37,13 @@ import {
   viewPet,
   type CareKind,
 } from '@/game';
+import { useFeedback } from '@/hooks/use-feedback';
 import { useNow } from '@/hooks/use-now';
-import { useTheme } from '@/hooks/use-theme';
 import { caresOn, type CaregiverId, type Couple } from '@/nest/nest';
 import { useNest } from '@/nest/nest-provider';
 
 /** Margem lateral da tela (`Screen`): a sala ocupa a largura que sobra, até `MaxContentWidth`. */
 const SCREEN_SIDE_PADDING = Spacing.lg;
-
-type Feedback = {
-  tone: FeedbackTone;
-  message: string;
-  /**
-   * Muda a cada retorno: o texto é montado de novo e o leitor de tela anuncia mesmo quando a
-   * mensagem se repete (dois "Ana alimentou Bolinha." seguidos).
-   */
-  id: number;
-};
 
 const FAILURE_MESSAGES = {
   rejected: CARE_REJECTED_MESSAGE,
@@ -69,13 +59,12 @@ const FAILURE_MESSAGES = {
  */
 export default function HomeScreen() {
   const { nest, care, resetNest } = useNest();
-  const { colors } = useTheme();
   const now = useNow();
   const { width } = useWindowDimensions();
   const sceneSize = Math.min(width - SCREEN_SIDE_PADDING * 2, MaxContentWidth);
   // Quem está cuidando. Fora do modo de desenvolvimento é sempre quem usa o aparelho.
   const [caregiver, setCaregiver] = useState<CaregiverId>('me');
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const { feedback, show } = useFeedback();
   const [reaction, setReaction] = useState(0);
 
   // A rota só fica disponível com o ninho criado (`Stack.Protected` em `_layout.tsx`).
@@ -88,14 +77,6 @@ export default function HomeScreen() {
   const today = toGameDay(Math.max(now, game.updatedAt));
   const todayCares = caresOn(history, today);
   const by: CaregiverId = __DEV__ ? caregiver : 'me';
-
-  const show = (tone: FeedbackTone, message: string) => {
-    setFeedback((previous) => ({ tone, message, id: (previous?.id ?? 0) + 1 }));
-    // No iOS, a mudança de texto não é anunciada sozinha (`aria-live` vale para Android e web).
-    if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(message);
-    }
-  };
 
   const onCare = async (kind: CareKind) => {
     const outcome = await care(kind, by);
@@ -181,29 +162,8 @@ export default function HomeScreen() {
             />
           ))}
         </View>
-        {/* Retorno do último cuidado. `role="status"` e `aria-live` anunciam a mudança na web e no Android. */}
-        <View testID="care-feedback" role="status" aria-live="polite">
-          {feedback !== null && (
-            <View
-              key={feedback.id}
-              testID={`care-feedback-${feedback.tone}`}
-              style={[
-                styles.feedback,
-                feedback.tone === 'success'
-                  ? { backgroundColor: colors.success }
-                  : { backgroundColor: colors.surfaceMuted },
-                // O problema não depende só de cor: a mensagem explica e a borda marca.
-                feedback.tone === 'problem' && [
-                  styles.feedbackProblem,
-                  { borderColor: colors.primaryText },
-                ],
-              ]}>
-              <AppText color={feedback.tone === 'success' ? 'onSuccess' : 'text'}>
-                {feedback.message}
-              </AppText>
-            </View>
-          )}
-        </View>
+        {/* Retorno do último cuidado, anunciado pelo leitor de tela. */}
+        <FeedbackMessage feedback={feedback} testID="care-feedback" />
       </Card>
 
       <Card>
@@ -283,13 +243,6 @@ const styles = StyleSheet.create({
   careButton: {
     flexGrow: 1,
     flexBasis: '40%',
-  },
-  feedback: {
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-  },
-  feedbackProblem: {
-    borderWidth: 2,
   },
   historyRow: {
     flexDirection: 'row',

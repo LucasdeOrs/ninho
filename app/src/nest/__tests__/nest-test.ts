@@ -1,4 +1,17 @@
-import { applyCare, createPet, HOUR_MS, MINUTE_MS, toGameDay, type PetState } from '@/game';
+import {
+  applyCare,
+  COUPLE_DAY_BONUS_HEARTS,
+  createHouse,
+  createPet,
+  DAILY_CARE_HEARTS_MAX,
+  HEARTS_PER_CARE,
+  HOUR_MS,
+  MINUTE_MS,
+  rewardCare,
+  toGameDay,
+  type HouseState,
+  type PetState,
+} from '@/game';
 import {
   buildNest,
   careForPet,
@@ -112,6 +125,7 @@ describe('buildNest', () => {
       pet: { name: 'Bolinha', species: 'horn', color: 'sky', bornAt: 1234 },
       game: createPet(1234),
       history: [],
+      house: createHouse(),
     });
   });
 
@@ -156,10 +170,11 @@ describe('parseNest', () => {
   });
 
   test('returns null for a version it does not know', () => {
-    expect(NEST_VERSION).toBe(2);
+    expect(NEST_VERSION).toBe(3);
     expect(parseNest(JSON.stringify({ ...valid, version: NEST_VERSION + 1 }))).toBeNull();
     expect(parseNest(JSON.stringify({ ...valid, version: 0 }))).toBeNull();
-    expect(parseNest(JSON.stringify({ ...valid, version: '2' }))).toBeNull();
+    expect(parseNest(JSON.stringify({ ...valid, version: '3' }))).toBeNull();
+    expect(parseNest(JSON.stringify({ ...valid, version: 2.5 }))).toBeNull();
     expect(parseNest(JSON.stringify({ ...valid, version: undefined }))).toBeNull();
   });
 
@@ -218,11 +233,12 @@ describe('parseNest', () => {
       version: NEST_VERSION,
       game: createPet(TEST_BORN_AT),
       history: [],
+      house: createHouse(),
     });
   });
 
-  test('ignores game and history fields in a version 1 nest', () => {
-    const v1 = { ...valid, version: 1, game: 'quebrado', history: 'quebrado' };
+  test('ignores game, history and house fields in a version 1 nest', () => {
+    const v1 = { ...valid, version: 1, game: 'quebrado', history: 'quebrado', house: 'quebrada' };
 
     expect(parseNest(JSON.stringify(v1))).toEqual(valid);
   });
@@ -231,6 +247,50 @@ describe('parseNest', () => {
     const v1 = { ...valid, version: 1, pet: { ...valid.pet, species: 'dragon' } };
 
     expect(parseNest(JSON.stringify(v1))).toBeNull();
+  });
+
+  describe('version 2 (before the house)', () => {
+    const at = TEST_BORN_AT + HOUR_MS;
+    const game = applyCare(valid.game, { kind: 'feed', by: 'me', at }, at);
+    const v2 = {
+      version: 2,
+      couple: valid.couple,
+      pet: valid.pet,
+      game,
+      history: [{ kind: 'feed', by: 'me', at }],
+    };
+
+    test('migrates without losing the pet, the game state or the history: the house is new', () => {
+      expect(parseNest(JSON.stringify(v2))).toEqual({
+        ...v2,
+        version: NEST_VERSION,
+        house: createHouse(),
+      });
+    });
+
+    test('ignores a house field in a version 2 nest', () => {
+      const raw = JSON.stringify({ ...v2, house: 'quebrada' });
+
+      expect(parseNest(raw)?.house).toEqual(createHouse());
+    });
+
+    test('still rejects a version 2 nest with a broken game state', () => {
+      expect(parseNest(JSON.stringify({ ...v2, game: 'quebrado' }))).toBeNull();
+      expect(parseNest(JSON.stringify({ ...v2, history: 'quebrado' }))).toBeNull();
+    });
+  });
+
+  test('reads back a house with hearts, bought and placed furniture, bonus and daily count', () => {
+    const house: HouseState = {
+      hearts: 17,
+      owned: [...createHouse().owned, 'sofa-velvet', 'rug-fluffy'],
+      placed: { ...createHouse().placed, sofa: 'sofa-velvet' },
+      coupleBonusDay: toGameDay(TEST_BORN_AT),
+      careHeartsToday: { day: toGameDay(TEST_BORN_AT), hearts: 25 },
+    };
+    const nest = makeNest({ house });
+
+    expect(parseNest(JSON.stringify(nest))).toEqual(nest);
   });
 
   test('reads back a game state with sleep, repetition, streak and history', () => {
@@ -270,6 +330,9 @@ describe('parseNest', () => {
   const withCurrentDay = (d: Data) => {
     game(d).streak = { count: 0, current: { day: 1, caredBy: ['me'] } };
   };
+  const house = (d: Data) => d.house;
+  const owned = (d: Data) => house(d).owned as string[];
+  const placed = (d: Data) => house(d).placed as Record<string, unknown>;
   const withHistory = (d: Data) => {
     d.history = [{ kind: 'feed', by: 'me', at: 1 }] as never;
   };
@@ -359,6 +422,33 @@ describe('parseNest', () => {
         delete history(d)[0].at;
       },
     ],
+    ['house missing', (d) => delete d.house],
+    ['house is not an object', (d) => (d.house = 'casa' as never)],
+    ['hearts missing', (d) => delete house(d).hearts],
+    ['hearts negative', (d) => (house(d).hearts = -1)],
+    ['hearts fractional', (d) => (house(d).hearts = 2.5)],
+    ['hearts is text', (d) => (house(d).hearts = '12')],
+    ['owned missing', (d) => delete house(d).owned],
+    ['owned is not a list', (d) => (house(d).owned = 'sofa-plain')],
+    ['owned furniture unknown', (d) => (owned(d)[0] = 'sofa-gold')],
+    ['owned furniture repeated', (d) => owned(d).push('sofa-plain')],
+    ['placed missing', (d) => delete house(d).placed],
+    ['placed is not an object', (d) => (house(d).placed = ['sofa-plain'])],
+    ['a slot without furniture', (d) => delete placed(d).lamp],
+    ['a slot with unknown furniture', (d) => (placed(d).lamp = 'lamp-gold')],
+    ['a slot with furniture of another slot', (d) => (placed(d).lamp = 'rug-round')],
+    ['a slot with furniture the couple does not own', (d) => (placed(d).lamp = 'lamp-moon')],
+    ['couple bonus day missing', (d) => delete house(d).coupleBonusDay],
+    ['couple bonus day fractional', (d) => (house(d).coupleBonusDay = 1.5)],
+    ['couple bonus day is text', (d) => (house(d).coupleBonusDay = '2027-01-15')],
+    ['daily care hearts missing', (d) => delete house(d).careHeartsToday],
+    ['daily care hearts is a number', (d) => (house(d).careHeartsToday = 5)],
+    ['daily care hearts without day', (d) => (house(d).careHeartsToday = { hearts: 5 })],
+    [
+      'daily care hearts with fractional day',
+      (d) => (house(d).careHeartsToday = { day: 1.5, hearts: 5 }),
+    ],
+    ['daily care hearts negative', (d) => (house(d).careHeartsToday = { day: 1, hearts: -5 })],
   ] as [string, (data: Data) => void][])('returns null when %s', (_name, change) => {
     expect(parseNest(withChange(change))).toBeNull();
   });
@@ -391,10 +481,57 @@ describe('careForPet', () => {
         ...nest,
         game: applyCare(nest.game, { kind: 'feed', by: 'partner', at: now }, now),
         history: [{ kind: 'feed', by: 'partner', at: now }],
+        house: rewardCare(nest.house, nest.game, { kind: 'feed', by: 'partner', at: now }).house,
       },
       care: { kind: 'feed', by: 'partner', at: now },
       yield: 1,
+      hearts: { care: HEARTS_PER_CARE, coupleBonus: 0, dailyCapReached: false },
     });
+    if (result.ok) expect(result.nest.house.hearts).toBe(HEARTS_PER_CARE);
+  });
+
+  test('adds the hearts of each care, the repetition yield and the couple bonus', () => {
+    let nest = makeNest();
+    const hearts: unknown[] = [];
+    for (const [i, by] of (['me', 'me', 'partner', 'partner'] as const).entries()) {
+      const result = careForPet(nest, 'bathe', by, now + i * MINUTE_MS);
+      if (!result.ok) throw new Error('cuidado recusado');
+      hearts.push(result.hearts);
+      nest = result.nest;
+    }
+
+    // 100%, 50%, 25% e 0% pela repetição; o bônus vem quando o par cuida pela primeira vez.
+    expect(hearts).toEqual([
+      { care: 5, coupleBonus: 0, dailyCapReached: false },
+      { care: 2, coupleBonus: 0, dailyCapReached: false },
+      { care: 1, coupleBonus: COUPLE_DAY_BONUS_HEARTS, dailyCapReached: false },
+      { care: 0, coupleBonus: 0, dailyCapReached: false },
+    ]);
+    expect(nest.house.hearts).toBe(5 + 2 + 1 + COUPLE_DAY_BONUS_HEARTS);
+  });
+
+  test('reports when the daily cap cut the hearts of a care', () => {
+    const day = toGameDay(now);
+    const house = { ...createHouse(), careHeartsToday: { day, hearts: DAILY_CARE_HEARTS_MAX - 2 } };
+
+    const result = careForPet(makeNest({ house }), 'feed', 'me', now);
+    if (!result.ok) throw new Error('cuidado recusado');
+
+    expect(result.hearts).toEqual({ care: 2, coupleBonus: 0, dailyCapReached: true });
+    expect(result.nest.house.hearts).toBe(2);
+  });
+
+  test('pays the couple bonus of the day to a migrated nest whose couple already cared', () => {
+    let game = applyCare(makeNest().game, { kind: 'feed', by: 'me', at: now }, now);
+    game = applyCare(game, { kind: 'play', by: 'partner', at: now }, now);
+    // Ninho da versão 2: os dois já cuidaram hoje, mas a casa só nasce na leitura.
+    const migrated = parseNest(JSON.stringify({ ...makeNest({ game }), version: 2 }));
+    if (migrated === null) throw new Error('ninho recusado');
+
+    const result = careForPet(migrated, 'bathe', 'me', now + MINUTE_MS);
+    if (!result.ok) throw new Error('cuidado recusado');
+
+    expect(result.hearts.coupleBonus).toBe(COUPLE_DAY_BONUS_HEARTS);
   });
 
   test('does not change the nest it received', () => {
@@ -430,6 +567,7 @@ describe('careForPet', () => {
       reason: 'rejected',
     });
     expect(careForPet(cared.nest, 'feed', 'me', NaN)).toEqual({ ok: false, reason: 'rejected' });
+    expect(cared.nest.house.hearts).toBe(HEARTS_PER_CARE);
   });
 
   test('lets errors that are not from the game rules through', () => {

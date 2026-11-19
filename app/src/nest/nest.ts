@@ -1,9 +1,9 @@
 /**
- * O ninho: o casal, o filhote, o estado do jogo dele e o histórico de cuidados.
+ * O ninho: o casal, o filhote, o estado do jogo dele, o histórico de cuidados e a casinha.
  *
  * Funções puras (sem React nem armazenamento): formato dos dados, validação dos nomes e
- * registro dos cuidados. As regras do jogo vêm todas de `src/game/`; aqui só se guarda o
- * estado que elas devolvem.
+ * registro dos cuidados (com os corações que eles rendem). As regras do jogo vêm todas de
+ * `src/game/`; aqui só se guarda o estado que elas devolvem.
  * Quem salva e lê é `nest-storage.ts`; as telas usam `useNest` (`nest-provider.tsx`).
  */
 
@@ -12,15 +12,24 @@ import {
   applyCare,
   CARE_KINDS,
   careYield,
+  createHouse,
   createPet,
+  FURNITURE,
   GameInputError,
+  HOUSE_SLOTS,
+  isFurnitureId,
   NEED_MAX,
   NEED_MIN,
   NEEDS,
+  rewardCare,
   toGameDay,
   type CareAction,
   type CareKind,
+  type CareReward,
+  type FurnitureId,
   type GameDay,
+  type HouseSlot,
+  type HouseState,
   type Needs,
   type PetState,
   type StreakState,
@@ -32,9 +41,12 @@ import {
  * - 1: casal e filhote (ticket #5);
  * - 2: mais o estado do jogo e o histórico de cuidados (ticket #6). Um ninho da versão 1 é
  *   migrado na leitura (`parseNest`): o filhote continua o mesmo e o estado do jogo nasce
- *   do `bornAt`.
+ *   do `bornAt`;
+ * - 3: mais a casinha do casal (ticket #45). Um ninho da versão 1 ou 2 é migrado na leitura
+ *   (`parseNest`), sem perder o filhote, o estado do jogo e o histórico: a casa nasce nova
+ *   (`createHouse`).
  */
-export const NEST_VERSION = 2;
+export const NEST_VERSION = 3;
 
 /**
  * Quantos cuidados o histórico guarda (os mais recentes). A tela só mostra os de hoje; o
@@ -76,6 +88,8 @@ export type Nest = {
   game: PetState;
   /** Cuidados feitos, do mais antigo ao mais recente, no máximo `HISTORY_LIMIT`. */
   history: CareRecord[];
+  /** A casinha do casal (corações e móveis), de `src/game/`. */
+  house: HouseState;
 };
 
 /** Os três nomes pedidos no onboarding. */
@@ -165,8 +179,16 @@ export function buildNest(couple: Couple, pet: PetChoice, now: Timestamp): Nest 
     },
     game: createPet(now),
     history: [],
+    house: createHouse(),
   };
 }
+
+/**
+ * Corações que um cuidado rendeu, pelas regras da casinha (`rewardCare`): os do próprio
+ * cuidado (`care`), o bônus do casal (`coupleBonus`) e se o teto diário cortou algum
+ * (`dailyCapReached`). O saldo novo fica em `nest.house.hearts`.
+ */
+export type CareHearts = Omit<CareReward, 'house'>;
 
 export type CareResult =
   | {
@@ -175,11 +197,13 @@ export type CareResult =
       care: CareRecord;
       /** Quanto o cuidado rendeu pelo limite contra repetição: 1 = 100%, 0 = nada. */
       yield: number;
+      hearts: CareHearts;
     }
   | { ok: false; reason: 'rejected' };
 
 /**
- * Aplica um cuidado ao ninho em `now`, pelas regras do jogo, e o registra no histórico.
+ * Aplica um cuidado ao ninho em `now`, pelas regras do jogo, registra no histórico e soma à
+ * casinha os corações que ele rendeu (`rewardCare`, a partir do filhote de antes do cuidado).
  * Um cuidado que as regras recusam (`GameInputError`, por exemplo com o relógio do aparelho
  * atrasado em relação ao último cuidado) devolve `{ ok: false }` sem mudar nada.
  */
@@ -192,9 +216,11 @@ export function careForPet(
   const care: CareRecord = { kind, by, at: now };
   let game: PetState;
   let gain: number;
+  let reward: CareReward;
   try {
     gain = careYield(nest.game, kind, now);
     game = applyCare(nest.game, care, now);
+    reward = rewardCare(nest.house, nest.game, care);
   } catch (error) {
     if (error instanceof GameInputError) {
       return { ok: false, reason: 'rejected' };
@@ -202,7 +228,8 @@ export function careForPet(
     throw error;
   }
   const history = [...nest.history, care].slice(-HISTORY_LIMIT);
-  return { ok: true, nest: { ...nest, game, history }, care, yield: gain };
+  const { house, ...hearts } = reward;
+  return { ok: true, nest: { ...nest, game, history, house }, care, yield: gain, hearts };
 }
 
 /** Cuidados do dia do jogo `day` (Brasília), do mais recente ao mais antigo. */
@@ -319,11 +346,70 @@ function parseHistory(value: unknown): CareRecord[] | null {
   return history.slice(-HISTORY_LIMIT);
 }
 
+function isGameDay(value: unknown): value is GameDay {
+  return isCount(value, Number.MIN_SAFE_INTEGER);
+}
+
+function parsePlaced(value: unknown, owned: readonly FurnitureId[]): HouseState['placed'] | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const placed = {} as Record<HouseSlot, FurnitureId>;
+  for (const slot of HOUSE_SLOTS) {
+    const id = value[slot];
+    if (!isFurnitureId(id) || FURNITURE[id].slot !== slot || !owned.includes(id)) {
+      return null;
+    }
+    placed[slot] = id;
+  }
+  return placed;
+}
+
+function isCareHeartsToday(value: unknown): value is HouseState['careHeartsToday'] {
+  return value === null || (isRecord(value) && isGameDay(value.day) && isCount(value.hearts, 0));
+}
+
+/**
+ * Lê a casinha salva. Recusa (`null`) saldo que não seja um inteiro de 0 para cima, móvel que
+ * não existe ou repetido em `owned`, lugar da sala sem móvel ou com um móvel de outro lugar ou
+ * que o casal não tem, e dias que não sejam inteiros.
+ */
+function parseHouse(value: unknown): HouseState | null {
+  if (!isRecord(value) || !isCount(value.hearts, 0) || !Array.isArray(value.owned)) {
+    return null;
+  }
+  const owned = value.owned;
+  if (!owned.every(isFurnitureId) || new Set(owned).size !== owned.length) {
+    return null;
+  }
+  const placed = parsePlaced(value.placed, owned);
+  const { coupleBonusDay, careHeartsToday } = value;
+  if (
+    placed === null ||
+    (coupleBonusDay !== null && !isGameDay(coupleBonusDay)) ||
+    !isCareHeartsToday(careHeartsToday)
+  ) {
+    return null;
+  }
+  return {
+    hearts: value.hearts,
+    owned: [...owned],
+    placed,
+    coupleBonusDay,
+    careHeartsToday:
+      careHeartsToday === null
+        ? null
+        : { day: careHeartsToday.day, hearts: careHeartsToday.hearts },
+  };
+}
+
 /**
  * Lê um ninho salvo (texto JSON). Devolve `null` para qualquer coisa que não seja um ninho
  * válido (texto corrompido, formato ou versão desconhecidos, campo faltando): o app volta
- * para o onboarding em vez de travar. Um ninho da versão 1 é migrado para a atual: o
- * filhote é mantido, com o estado do jogo criado a partir do nascimento e o histórico vazio.
+ * para o onboarding em vez de travar. Ninhos de versões antigas são migrados para a atual:
+ * - versão 1: o filhote é mantido, com o estado do jogo criado a partir do nascimento e o
+ *   histórico vazio;
+ * - versões 1 e 2: a casa nasce nova (`createHouse`: 0 corações e os móveis iniciais).
  */
 export function parseNest(raw: string | null): Nest | null {
   if (raw === null) {
@@ -335,7 +421,7 @@ export function parseNest(raw: string | null): Nest | null {
   } catch {
     return null;
   }
-  if (!isRecord(data) || (data.version !== 1 && data.version !== NEST_VERSION)) {
+  if (!isRecord(data) || ![1, 2, NEST_VERSION].includes(data.version as number)) {
     return null;
   }
   const { couple, pet } = data;
@@ -356,10 +442,12 @@ export function parseNest(raw: string | null): Nest | null {
   }
 
   // Versão 1 (antes do ticket #6): ainda não havia estado do jogo nem histórico.
-  const migrating = data.version === 1;
-  const game = migrating ? createPet(bornAt) : parseGame(data.game);
-  const history = migrating ? [] : parseHistory(data.history);
-  if (game === null || history === null) {
+  const fromV1 = data.version === 1;
+  const game = fromV1 ? createPet(bornAt) : parseGame(data.game);
+  const history = fromV1 ? [] : parseHistory(data.history);
+  // Versões 1 e 2 (antes do ticket #45): ainda não havia casinha.
+  const house = data.version === NEST_VERSION ? parseHouse(data.house) : createHouse();
+  if (game === null || history === null || house === null) {
     return null;
   }
 
@@ -374,5 +462,6 @@ export function parseNest(raw: string | null): Nest | null {
     },
     game,
     history,
+    house,
   };
 }

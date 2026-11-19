@@ -11,7 +11,7 @@ import { Spacing } from '@/constants/theme';
 const SIDE_CREATURE_SIZE = 72;
 const MAIN_CREATURE_SIZE = 104;
 
-/** Boas-vindas: a proposta do app e o começo do onboarding. */
+/** Boas-vindas: a proposta do app (a casinha do casal, com o filhote) e o começo do onboarding. */
 export default function WelcomeScreen() {
   return (
     <Screen centered>
@@ -30,7 +30,8 @@ export default function WelcomeScreen() {
           Ninho
         </AppText>
         <AppText style={styles.centeredText}>
-          Um filhote para vocês dois cuidarem juntos, cada um do seu celular.
+          A casinha de vocês dois, com um filhote morando nela. Cada um cuida dele pelo próprio
+          celular.
         </AppText>
       </View>
 
@@ -40,7 +41,10 @@ export default function WelcomeScreen() {
           Vocês escolhem um filhote, dão um nome e cuidam dele todos os dias: comida, banho,
           brincadeira e soneca.
         </AppText>
-        <AppText>Quando os dois cuidam, ele fica mais feliz. E ele nunca vai embora.</AppText>
+        <AppText>
+          Cuidar do filhote rende corações para decorar a casinha. Quando os dois cuidam no mesmo
+          dia, vem um bônus e o filhote fica mais feliz. E ele nunca vai embora.
+        </AppText>
       </Card>
 
       <Button label="Começar" onPress={() => router.push('/onboarding/couple')} />

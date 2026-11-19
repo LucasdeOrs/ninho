@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { NestProvider, useNest } from '@/nest/nest-provider';
+import { NestProvider, useNest, type CareOutcome } from '@/nest/nest-provider';
 import { loadNest, NEST_STORAGE_KEY, saveNest } from '@/nest/nest-storage';
-import { HOUR_MS } from '@/game';
+import { COUPLE_DAY_BONUS_HEARTS, HEARTS_PER_CARE, HOUR_MS } from '@/game';
 import * as nestModule from '@/nest/nest';
 import { careForPet } from '@/nest/nest';
 import { makeNest, TEST_BORN_AT } from '@/test-utils/nest';
@@ -113,7 +113,7 @@ describe('care', () => {
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
   });
 
-  test('applies a care now, saves it and delivers the new nest', async () => {
+  test('applies a care now, saves it with its hearts and delivers the new nest', async () => {
     const { result } = await renderNest();
     const expected = careForPet(makeNest(), 'feed', 'partner', NOW);
     if (!expected.ok) throw new Error('cuidado recusado');
@@ -128,9 +128,11 @@ describe('care', () => {
       nest: expected.nest,
       care: { kind: 'feed', by: 'partner', at: NOW },
       yield: 1,
+      hearts: { care: HEARTS_PER_CARE, coupleBonus: 0, dailyCapReached: false },
     });
     expect(result.current.nest).toEqual(expected.nest);
     expect(await loadNest()).toEqual(expected.nest);
+    expect((await loadNest())?.house.hearts).toBe(HEARTS_PER_CARE);
   });
 
   test('applies cares asked in a row one after the other, without losing any', async () => {
@@ -146,8 +148,15 @@ describe('care', () => {
     });
 
     expect(outcomes.map((o) => (o as { yield: number }).yield)).toEqual([1, 0.5, 0.25]);
+    expect(outcomes.map((o) => (o as CareOutcome & { ok: true }).hearts)).toEqual([
+      { care: 5, coupleBonus: 0, dailyCapReached: false },
+      { care: 2, coupleBonus: COUPLE_DAY_BONUS_HEARTS, dailyCapReached: false },
+      { care: 1, coupleBonus: 0, dailyCapReached: false },
+    ]);
     expect(result.current.nest?.history).toHaveLength(3);
     expect((await loadNest())?.history).toHaveLength(3);
+    // Nenhum toque perdeu os corações do anterior: 5 + 2 + 10 (bônus do casal) + 1.
+    expect((await loadNest())?.house.hearts).toBe(5 + 2 + COUPLE_DAY_BONUS_HEARTS + 1);
   });
 
   test('reports a care the game rules reject and changes nothing', async () => {

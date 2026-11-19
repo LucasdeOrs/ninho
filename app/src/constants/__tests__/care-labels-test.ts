@@ -5,6 +5,8 @@ import {
   CARE_FAILED_MESSAGE,
   careFeedback,
   careSentence,
+  heartsFeedback,
+  heartsText,
   moodSentence,
   NEED_LABELS,
   needValueText,
@@ -90,6 +92,61 @@ describe('careFeedback', () => {
     expect(CARE_FAILED_MESSAGE).toBe('Algo deu errado com este cuidado. Tente de novo.');
     expect(CARE_NOT_SAVED_MESSAGE).toBe(
       'Não deu para salvar o cuidado no aparelho. Tente de novo.',
+    );
+  });
+});
+
+describe('heartsText', () => {
+  test.each([
+    [0, '0 corações'],
+    [1, '1 coração'],
+    [2, '2 corações'],
+    [540, '540 corações'],
+  ])('%p hearts', (count, text) => {
+    expect(heartsText(count)).toBe(text);
+  });
+});
+
+describe('heartsFeedback', () => {
+  const none = { care: 0, coupleBonus: 0, dailyCapReached: false };
+
+  test('says how many hearts the care gave', () => {
+    expect(heartsFeedback({ ...none, care: 5 })).toBe('+5 corações.');
+    expect(heartsFeedback({ ...none, care: 1 })).toBe('+1 coração.');
+  });
+
+  test('promises nothing for a care that gave no hearts', () => {
+    expect(heartsFeedback(none)).toBeNull();
+  });
+
+  test('announces the couple bonus', () => {
+    expect(heartsFeedback({ ...none, care: 2, coupleBonus: 10 })).toBe(
+      '+2 corações. Vocês dois cuidaram hoje: +10 corações.',
+    );
+  });
+
+  test('announces the couple bonus even when the care itself gave nothing', () => {
+    expect(heartsFeedback({ ...none, coupleBonus: 10 })).toBe(
+      'Vocês dois cuidaram hoje: +10 corações.',
+    );
+  });
+
+  test('says the care reached the daily cap', () => {
+    expect(heartsFeedback({ ...none, care: 3, dailyCapReached: true })).toBe(
+      '+3 corações. Com isso, vocês chegaram ao máximo de corações dos cuidados de hoje.',
+    );
+  });
+
+  test('explains a care that gave no hearts because of the daily cap', () => {
+    expect(heartsFeedback({ ...none, dailyCapReached: true })).toBe(
+      'Os cuidados de hoje já renderam o máximo de corações. Amanhã tem mais.',
+    );
+  });
+
+  test('keeps the couple bonus after the daily cap, which does not limit it', () => {
+    expect(heartsFeedback({ care: 0, coupleBonus: 10, dailyCapReached: true })).toBe(
+      'Os cuidados de hoje já renderam o máximo de corações. Amanhã tem mais. ' +
+        'Vocês dois cuidaram hoje: +10 corações.',
     );
   });
 });

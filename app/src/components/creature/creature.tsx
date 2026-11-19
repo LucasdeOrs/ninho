@@ -9,7 +9,9 @@ import { creatureDescription } from '@/constants/creature-labels';
 import {
   BLINKING_MOODS,
   CREATURE_PALETTES,
+  CREATURE_ROOM_INK,
   CREATURE_THEME_INK,
+  type CreatureBackdrop,
   type CreatureColor,
   type Mood,
   type Species,
@@ -33,6 +35,12 @@ export type CreatureProps = {
    * pedindo para reduzir movimento.
    */
   reaction?: number;
+  /**
+   * O que fica atrás da criatura: a tela ou um cartão (`screen`, padrão) ou a sala da casinha
+   * (`room`). Dentro da sala o contorno e o "zzz" são escuros nos dois temas, porque a sala é
+   * clara por dentro (`CREATURE_ROOM_INK`).
+   */
+  backdrop?: CreatureBackdrop;
   /** Padrão: espécie e humor, por exemplo "Pufe, feliz". */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -47,12 +55,13 @@ export function Creature({
   size = 120,
   animated = true,
   reaction = 0,
+  backdrop = 'screen',
   accessibilityLabel,
   style,
   testID,
 }: CreatureProps) {
   const { scheme } = useTheme();
-  const themeInk = CREATURE_THEME_INK[scheme];
+  const themeInk = backdrop === 'room' ? CREATURE_ROOM_INK : CREATURE_THEME_INK[scheme];
   const reduceMotion = useReducedMotion();
   const animate = animated && !reduceMotion;
   const breathingStyle = useBreathing(animate);

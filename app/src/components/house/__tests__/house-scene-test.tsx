@@ -16,15 +16,11 @@ import { FURNITURE, STARTER_FURNITURE } from '@/game/config';
 import { furnitureFor } from '@/game/house';
 import { FURNITURE_IDS, HOUSE_SLOTS, type FurnitureId, type HouseSlot } from '@/game/types';
 import { mockColorScheme } from '@/test-utils/color-scheme';
+import { svgColor } from '@/test-utils/svg';
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme');
 
 beforeEach(() => mockColorScheme('light'));
-
-/** Como o react-native-svg guarda uma cor nos testes: um número ARGB. */
-function svgColor(hex: string) {
-  return { type: 0, payload: (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0 };
-}
 
 /** A sala com o móvel `id` no lugar dele e os móveis iniciais nos outros. */
 function roomWith(id: FurnitureId): Record<HouseSlot, FurnitureId> {

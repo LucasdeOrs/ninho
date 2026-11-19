@@ -12,6 +12,7 @@ import {
 import type { CareKind } from '@/game';
 import {
   careForPet,
+  type CareHearts,
   type CaregiverId,
   type CareRecord,
   type CareResult,
@@ -28,6 +29,8 @@ export type CareOutcome =
       care: CareRecord;
       /** Quanto o cuidado rendeu pelo limite contra repetição: 1 = 100%, 0 = nada. */
       yield: number;
+      /** Corações que o cuidado rendeu (já somados ao saldo em `nest.house.hearts`). */
+      hearts: CareHearts;
     }
   | {
       ok: false;
@@ -50,9 +53,11 @@ export type NestContextValue = {
   /** Apaga o ninho e volta para o onboarding. Entra na fila de `care`. */
   resetNest: () => Promise<void>;
   /**
-   * Faz um cuidado agora (relógio do aparelho), em nome de `by`, e salva. Cuidados pedidos
-   * em seguida são aplicados um depois do outro, na ordem (a mesma fila de `createNest` e
-   * `resetNest`). Nunca rejeita, nem com erro inesperado: o resultado diz se deu certo.
+   * Faz um cuidado agora (relógio do aparelho), em nome de `by`, e salva, junto com os corações
+   * que ele rendeu para a casinha (numa gravação só: o cuidado e os corações nunca se separam).
+   * Cuidados pedidos em seguida são aplicados um depois do outro, na ordem (a mesma fila de
+   * `createNest` e `resetNest`). Nunca rejeita, nem com erro inesperado: o resultado diz se
+   * deu certo.
    */
   care: (kind: CareKind, by: CaregiverId) => Promise<CareOutcome>;
 };
@@ -140,7 +145,13 @@ export function NestProvider({ children }: PropsWithChildren) {
           return { ok: false, reason: 'not-saved' };
         }
         show(result.nest);
-        return { ok: true, nest: result.nest, care: result.care, yield: result.yield };
+        return {
+          ok: true,
+          nest: result.nest,
+          care: result.care,
+          yield: result.yield,
+          hearts: result.hearts,
+        };
       }),
     [enqueue, show],
   );

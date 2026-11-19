@@ -54,6 +54,9 @@ export const CREATURE_INK = {
   horn: '#FFF3DB',
 } as const;
 
+/** Cores do desenho que ficam por cima do que está atrás da criatura: o contorno e o "zzz". */
+export type CreatureBackdropInk = { outline: string; sleep: string };
+
 /**
  * Cores do desenho que ficam por cima do fundo da tela ou do cartão, por isso mudam com o
  * tema: o contorno da silhueta e o "zzz". Têm pelo menos 3:1 (WCAG 1.4.11) contra
@@ -64,10 +67,31 @@ export const CREATURE_INK = {
  * | outline | `#3B2A3A` | `#A48FA8` |
  * | sleep   | `#6A4FA8` | `#CDBBF3` |
  */
-export const CREATURE_THEME_INK: Record<ColorSchemeName, { outline: string; sleep: string }> = {
+export const CREATURE_THEME_INK: Record<ColorSchemeName, CreatureBackdropInk> = {
   light: { outline: '#3B2A3A', sleep: '#6A4FA8' },
   dark: { outline: '#A48FA8', sleep: '#CDBBF3' },
 };
+
+/**
+ * Onde a criatura está desenhada: sobre a tela ou um cartão (`screen`, cores de
+ * `CREATURE_THEME_INK`, que mudam com o tema) ou dentro da sala da casinha (`room`, cores de
+ * `CREATURE_ROOM_INK`).
+ */
+export type CreatureBackdrop = 'screen' | 'room';
+
+/**
+ * Cores do contorno e do "zzz" quando a criatura está dentro da sala da casinha. A sala é
+ * clara por dentro nos dois temas (parede, piso, sofá e tapete pastel), então o contorno claro
+ * do tema escuro ficaria fraco: dentro da sala os dois são escuros, iguais nos dois temas.
+ * Têm pelo menos 3:1 (WCAG 1.4.11) contra o que fica atrás do filhote na sala (parede, rodapé,
+ * piso, sofá e tapete) nos dois temas (conferido em `creatures-test.ts`).
+ *
+ * | Token   | Claro e escuro |
+ * | ------- | -------------- |
+ * | outline | `#3B2A3A`      |
+ * | sleep   | `#3D2C66`      |
+ */
+export const CREATURE_ROOM_INK: CreatureBackdropInk = { outline: '#3B2A3A', sleep: '#3D2C66' };
 
 /** Humores em que a criatura está de olhos abertos e, portanto, pisca. */
 export const BLINKING_MOODS: readonly Mood[] = ['normal', 'sad', 'hungry', 'dirty'];

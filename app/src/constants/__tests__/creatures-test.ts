@@ -9,10 +9,12 @@ import {
   CREATURE_COLORS,
   CREATURE_INK,
   CREATURE_PALETTES,
+  CREATURE_ROOM_INK,
   CREATURE_THEME_INK,
   MOODS,
   SPECIES,
 } from '@/constants/creatures';
+import { FURNITURE_PALETTE, HOUSE_THEME_INK } from '@/constants/house';
 import { Colors } from '@/constants/theme';
 import { contrastRatio } from '@/utils/contrast';
 
@@ -83,6 +85,49 @@ describe('creature contrast', () => {
         expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(GRAPHIC_MIN_CONTRAST);
         expect(contrastRatio(color, surface)).toBeGreaterThanOrEqual(GRAPHIC_MIN_CONTRAST);
       },
+    );
+  });
+
+  // Dentro da sala, o filhote fica no tapete, na frente do sofá: atrás dele ficam a parede, o
+  // rodapé, o piso e as cores dos sofás e dos tapetes (`furniture-art.tsx`), em qualquer tema.
+  const ROOM_BACKDROP = [
+    ...(['light', 'dark'] as const).flatMap((scheme) =>
+      (['wall', 'wallTrim', 'floor'] as const).map(
+        (token) => [`${scheme} ${token}`, HOUSE_THEME_INK[scheme][token]] as const,
+      ),
+    ),
+    ...(
+      [
+        'peach',
+        'peachShade',
+        'sky',
+        'skyShade',
+        'cream',
+        'rose',
+        'roseShade',
+        'lilac',
+        'lilacShade',
+        'butter',
+        'butterShade',
+        'mintShade',
+        'woodShade',
+        'shine',
+      ] as const
+    ).map((token) => [`furniture ${token}`, FURNITURE_PALETTE[token]] as const),
+  ];
+
+  describe.each(['outline', 'sleep'] as const)('the %s inside the room', (token) => {
+    test.each(ROOM_BACKDROP)('has 3:1 against the %s', (_name, tone) => {
+      expect(contrastRatio(CREATURE_ROOM_INK[token], tone)).toBeGreaterThanOrEqual(
+        GRAPHIC_MIN_CONTRAST,
+      );
+    });
+  });
+
+  test('the light outline of the dark theme would be too weak inside the room', () => {
+    // Por isso o filhote dentro da sala usa `CREATURE_ROOM_INK`.
+    expect(contrastRatio(CREATURE_THEME_INK.dark.outline, HOUSE_THEME_INK.dark.wall)).toBeLessThan(
+      GRAPHIC_MIN_CONTRAST,
     );
   });
 

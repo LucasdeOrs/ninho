@@ -1,4 +1,5 @@
 import { MOOD_LABELS } from '@/constants/creature-labels';
+import type { CareReward } from '@/game';
 import type { CareKind, Mood, Need } from '@/game/types';
 
 /**
@@ -88,6 +89,46 @@ export function careFeedback({ kind, who, pet, yield: gain, asleep }: CareFeedba
     return { message: `${done} Como foi repetido logo em seguida, rendeu menos.`, tone: 'success' };
   }
   return { message: done, tone: 'success' };
+}
+
+/** Uma quantidade de corações, por exemplo "1 coração" ou "12 corações". */
+export function heartsText(count: number): string {
+  return count === 1 ? '1 coração' : `${count} corações`;
+}
+
+/**
+ * Corações que um cuidado rendeu, como as regras da casinha devolvem (`rewardCare`), sem a
+ * casa: os do próprio cuidado (`care`), o bônus do casal (`coupleBonus`) e se o teto diário
+ * cortou algum (`dailyCapReached`).
+ */
+export type HeartsFeedback = Omit<CareReward, 'house'>;
+
+/**
+ * O que um cuidado rendeu de corações, para juntar ao retorno do cuidado, por exemplo
+ * "+5 corações." ou "+2 corações. Vocês dois cuidaram hoje: +10 corações.". `null` quando não
+ * há nada a dizer: um cuidado que não rende corações (a repetição que rende 0%, pôr para dormir
+ * sem sono) não promete nenhum.
+ */
+export function heartsFeedback({
+  care,
+  coupleBonus,
+  dailyCapReached,
+}: HeartsFeedback): string | null {
+  const parts: string[] = [];
+  if (care > 0) {
+    parts.push(`+${heartsText(care)}.`);
+  }
+  if (dailyCapReached) {
+    parts.push(
+      care > 0
+        ? 'Com isso, vocês chegaram ao máximo de corações dos cuidados de hoje.'
+        : 'Os cuidados de hoje já renderam o máximo de corações. Amanhã tem mais.',
+    );
+  }
+  if (coupleBonus > 0) {
+    parts.push(`Vocês dois cuidaram hoje: +${heartsText(coupleBonus)}.`);
+  }
+  return parts.length === 0 ? null : parts.join(' ');
 }
 
 /** Cuidado recusado pelas regras do jogo (em geral, data ou hora do aparelho errada). */

@@ -1,7 +1,11 @@
 import { useCallback, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
-import type { FeedbackTone } from '@/constants/care-labels';
+/**
+ * Tom do retorno: `success` quando a ação deu certo e mudou algo, `neutral` quando foi aceita mas
+ * não mudou nada, `problem` quando não foi feita.
+ */
+export type FeedbackTone = 'success' | 'neutral' | 'problem';
 
 /** Uma mensagem de retorno mostrada na tela (de um cuidado, de uma compra...). */
 export type Feedback = {

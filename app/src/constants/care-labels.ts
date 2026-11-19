@@ -1,6 +1,7 @@
 import { MOOD_LABELS } from '@/constants/creature-labels';
 import type { CareReward } from '@/game';
 import type { CareKind, Mood, Need } from '@/game/types';
+import type { FeedbackTone } from '@/hooks/use-feedback';
 
 /**
  * Textos em português dos cuidados, das necessidades e da sequência, que o usuário vê na
@@ -56,15 +57,11 @@ export type CareFeedback = {
 };
 
 /**
- * Tom do retorno: `success` quando o cuidado mudou o filhote, `neutral` quando foi aceito mas
- * não mudou nada (repetição que rendeu 0%, pôr para dormir sem sono), `problem` quando não foi
- * registrado.
- */
-export type FeedbackTone = 'success' | 'neutral' | 'problem';
-
-/**
  * Retorno de um cuidado aceito: a mensagem (avisando quando rendeu menos ou nada) e o tom. Só
- * lê o que as regras do jogo devolveram (`careYield`, e se o filhote dorme depois).
+ * lê o que as regras do jogo devolveram (`careYield`, e se o filhote dorme depois). O tom
+ * (`FeedbackTone`, de `useFeedback`) é `success` quando o cuidado mudou o filhote e `neutral`
+ * quando foi aceito mas não mudou nada (repetição que rendeu 0%, pôr para dormir sem sono); o
+ * `problem`, de um cuidado que não foi registrado, a tela usa direto.
  */
 export function careFeedback({ kind, who, pet, yield: gain, asleep }: CareFeedback): {
   message: string;

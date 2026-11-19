@@ -54,6 +54,7 @@ export default function HouseGalleryScreen() {
               color="peach"
               mood="happy"
               size={petSizeForScene(sceneSize)}
+              backdrop="room"
               accessibilityLabel="Filhote de exemplo"
             />
           )}

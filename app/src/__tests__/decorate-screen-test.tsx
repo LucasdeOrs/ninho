@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AccessibilityInfo, Platform } from 'react-native';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import DecorateScreen from '@/app/decorate';
 import {
@@ -160,6 +160,47 @@ describe('<DecorateScreen />: buying', () => {
     expect(saved?.house.hearts).toBe(5);
     expect(saved?.house.placed).toEqual(placed);
     expect(saved?.house.owned).toContain('sofa-velvet');
+  });
+
+  test('disables the button while the purchase is saving, so a second tap cannot hide what was spent', async () => {
+    await renderDecorate(35);
+    let finishSave: () => void = () => {};
+    const setItem = AsyncStorage.setItem;
+    jest.spyOn(AsyncStorage, 'setItem').mockImplementationOnce(
+      (key, value) =>
+        new Promise<void>((resolve) => {
+          finishSave = () => setItem(key, value).then(resolve);
+        }),
+    );
+    const decorate = jest.spyOn(nestModule, 'decorateHouse');
+
+    await fireEvent.press(radio('Sofá de veludo, À venda: 30 corações'));
+    // O toque só termina quando a gravação termina: não dá para esperar por ele aqui.
+    const firstTap = fireEvent.press(screen.getByRole('button', { name: BUY_VELVET }));
+    await waitFor(() => expect(screen.getByRole('button', { name: BUY_VELVET })).toBeDisabled());
+    await fireEvent.press(screen.getByRole('button', { name: BUY_VELVET }));
+    expect(decorate).toHaveBeenCalledTimes(1);
+
+    await act(async () => finishSave());
+    await firstTap;
+
+    expect(
+      await screen.findByText('Compra feita: sofá de veludo, por 30 corações. Já foi para a sala.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Pronto/)).toBeNull();
+    expect(decorate).toHaveBeenCalledTimes(1);
+    expect((await loadNest())?.house.hearts).toBe(5);
+  });
+
+  test('enables the button again after a purchase that could not be saved', async () => {
+    await renderDecorate(35);
+    jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('cheio'));
+
+    await fireEvent.press(radio('Sofá de veludo, À venda: 30 corações'));
+    await fireEvent.press(screen.getByRole('button', { name: BUY_VELVET }));
+    await screen.findByText(DECORATE_NOT_SAVED_MESSAGE);
+
+    expect(screen.getByRole('button', { name: BUY_VELVET })).toBeEnabled();
   });
 
   test('without enough hearts, does not offer to buy and says how many are missing', async () => {

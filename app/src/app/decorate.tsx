@@ -64,6 +64,9 @@ export default function DecorateScreen() {
   // O móvel escolhido no lugar atual. `null`: o que está na sala.
   const [chosen, setChosen] = useState<FurnitureId | null>(null);
   const { feedback, show, clear } = useFeedback();
+  // Enquanto a compra (ou a troca) está na fila, o botão fica desativado: um segundo toque não
+  // apaga a confirmação do que foi gasto.
+  const [saving, setSaving] = useState(false);
 
   // A rota só fica disponível com o ninho criado (`Stack.Protected` em `_layout.tsx`).
   if (nest === null) {
@@ -85,7 +88,9 @@ export default function DecorateScreen() {
   };
 
   const onDecorate = async () => {
+    setSaving(true);
     const outcome = await decorate(slot, selected);
+    setSaving(false);
     if (outcome.ok) {
       show('success', decoratedMessage(selected, outcome.bought, outcome.spent));
       return;
@@ -130,7 +135,9 @@ export default function DecorateScreen() {
           renderIcon={(id) => <FurniturePreview id={id} size={PREVIEW_SIZE} />}
         />
         <AppText testID="decorate-hint">{hint.message}</AppText>
-        {hint.action !== null && <Button label={hint.action} onPress={onDecorate} />}
+        {hint.action !== null && (
+          <Button label={hint.action} onPress={onDecorate} disabled={saving} />
+        )}
         {/* Retorno da última mudança, anunciado pelo leitor de tela. */}
         <FeedbackMessage feedback={feedback} testID="decorate-feedback" />
       </Card>

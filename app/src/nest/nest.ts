@@ -2,7 +2,8 @@
  * O ninho: o casal, o filhote, o estado do jogo dele, o histórico de cuidados e a casinha.
  *
  * Funções puras (sem React nem armazenamento): formato dos dados, validação dos nomes e
- * registro dos cuidados (com os corações que eles rendem). As regras do jogo vêm todas de
+ * registro dos cuidados (com os corações que eles rendem) e a decoração da sala (comprar e
+ * colocar móveis). As regras do jogo vêm todas de
  * `src/game/`; aqui só se guarda o estado que elas devolvem.
  * Quem salva e lê é `nest-storage.ts`; as telas usam `useNest` (`nest-provider.tsx`).
  */
@@ -10,6 +11,7 @@
 import { CREATURE_COLORS, SPECIES, type CreatureColor, type Species } from '@/constants/creatures';
 import {
   applyCare,
+  buyFurniture,
   CARE_KINDS,
   careYield,
   createHouse,
@@ -21,8 +23,10 @@ import {
   NEED_MAX,
   NEED_MIN,
   NEEDS,
+  placeFurniture,
   rewardCare,
   toGameDay,
+  type BuyRefusal,
   type CareAction,
   type CareKind,
   type CareReward,
@@ -32,6 +36,7 @@ import {
   type HouseState,
   type Needs,
   type PetState,
+  type PlaceRefusal,
   type StreakState,
   type Timestamp,
 } from '@/game';
@@ -230,6 +235,59 @@ export function careForPet(
   const history = [...nest.history, care].slice(-HISTORY_LIMIT);
   const { house, ...hearts } = reward;
   return { ok: true, nest: { ...nest, game, history, house }, care, yield: gain, hearts };
+}
+
+/** Por que decorar foi recusado: os motivos de `buyFurniture` e de `placeFurniture`. */
+export type DecorateRefusal = BuyRefusal | PlaceRefusal;
+
+export type DecorateResult =
+  | {
+      ok: true;
+      nest: Nest;
+      /** Se o móvel foi comprado agora (`false` quando o casal já o tinha). */
+      bought: boolean;
+      /** Corações descontados do saldo: o preço do móvel, ou 0 se ele já era do casal. */
+      spent: number;
+    }
+  | {
+      ok: false;
+      reason: 'not-enough-hearts';
+      /** Quantos corações faltam para comprar o móvel. */
+      missing: number;
+    }
+  | { ok: false; reason: Exclude<DecorateRefusal, 'not-enough-hearts'> };
+
+/**
+ * Coloca o móvel `id` no lugar `slot` da sala, comprando antes se o casal ainda não o tem
+ * ("comprar e já colocar"), pelas regras da casinha (`buyFurniture` e `placeFurniture`). As
+ * duas coisas andam juntas: ou o móvel é comprado e colocado, ou nada muda (um móvel de outro
+ * lugar é recusado antes de qualquer compra, então não se gasta corações à toa). Colocar um
+ * móvel que o casal já tem não custa nada.
+ */
+export function decorateHouse(nest: Nest, slot: HouseSlot, id: string): DecorateResult {
+  let house = nest.house;
+  let bought = false;
+  const buys = isFurnitureId(id) && FURNITURE[id].slot === slot && !house.owned.includes(id);
+  if (buys) {
+    const purchase = buyFurniture(house, id);
+    if (!purchase.ok) {
+      return purchase.reason === 'not-enough-hearts'
+        ? { ok: false, reason: purchase.reason, missing: FURNITURE[id].price - house.hearts }
+        : { ok: false, reason: purchase.reason };
+    }
+    house = purchase.house;
+    bought = true;
+  }
+  const placement = placeFurniture(house, slot, id);
+  if (!placement.ok) {
+    return { ok: false, reason: placement.reason };
+  }
+  return {
+    ok: true,
+    nest: { ...nest, house: placement.house },
+    bought,
+    spent: nest.house.hearts - placement.house.hearts,
+  };
 }
 
 /** Cuidados do dia do jogo `day` (Brasília), do mais recente ao mais antigo. */

@@ -2,8 +2,8 @@
  * O ninho: o casal, o filhote, o estado do jogo dele, o histórico de cuidados e a casinha.
  *
  * Funções puras (sem React nem armazenamento): formato dos dados, validação dos nomes e
- * registro dos cuidados (com os corações que eles rendem). As regras do jogo vêm todas de `src/game/`; aqui só se guarda o
- * estado que elas devolvem.
+ * registro dos cuidados (com os corações que eles rendem). As regras do jogo vêm todas de
+ * `src/game/`; aqui só se guarda o estado que elas devolvem.
  * Quem salva e lê é `nest-storage.ts`; as telas usam `useNest` (`nest-provider.tsx`).
  */
 

@@ -1,4 +1,5 @@
 import { MOOD_LABELS } from '@/constants/creature-labels';
+import type { CareReward } from '@/game';
 import type { CareKind, Mood, Need } from '@/game/types';
 
 /**
@@ -95,15 +96,12 @@ export function heartsText(count: number): string {
   return count === 1 ? '1 coração' : `${count} corações`;
 }
 
-/** Corações que um cuidado rendeu, como as regras da casinha devolvem (`rewardCare`). */
-export type HeartsFeedback = {
-  /** Corações do próprio cuidado (já com o teto diário). */
-  care: number;
-  /** Bônus do casal pago neste cuidado (0 se não veio). */
-  coupleBonus: number;
-  /** O teto diário cortou corações deste cuidado. */
-  dailyCapReached: boolean;
-};
+/**
+ * Corações que um cuidado rendeu, como as regras da casinha devolvem (`rewardCare`), sem a
+ * casa: os do próprio cuidado (`care`), o bônus do casal (`coupleBonus`) e se o teto diário
+ * cortou algum (`dailyCapReached`).
+ */
+export type HeartsFeedback = Omit<CareReward, 'house'>;
 
 /**
  * O que um cuidado rendeu de corações, para juntar ao retorno do cuidado, por exemplo

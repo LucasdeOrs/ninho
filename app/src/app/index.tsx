@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ChoiceGroup } from '@/components/choice-group';
 import { Creature } from '@/components/creature/creature';
+import { HeartBalance } from '@/components/house/heart-balance';
+import { HouseScene, petSizeForScene } from '@/components/house/house-scene';
 import { NeedBar } from '@/components/need-bar';
 import { Screen } from '@/components/screen';
 import {
@@ -16,6 +18,7 @@ import {
   CARE_REJECTED_MESSAGE,
   careFeedback,
   careSentence,
+  heartsFeedback,
   moodSentence,
   NEED_LABELS,
   needValueText,
@@ -23,7 +26,7 @@ import {
   type FeedbackTone,
 } from '@/constants/care-labels';
 import { creatureLook } from '@/constants/creature-labels';
-import { Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import {
   CARE_KINDS,
   formatGameTime,
@@ -39,7 +42,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { caresOn, type CaregiverId, type Couple } from '@/nest/nest';
 import { useNest } from '@/nest/nest-provider';
 
-const CREATURE_SIZE = 176;
+/** Margem lateral da tela (`Screen`): a sala ocupa a largura que sobra, até `MaxContentWidth`. */
+const SCREEN_SIDE_PADDING = Spacing.lg;
 
 type Feedback = {
   tone: FeedbackTone;
@@ -58,14 +62,17 @@ const FAILURE_MESSAGES = {
 } as const;
 
 /**
- * Tela do filhote: o humor atual, as 4 necessidades, os cuidados, a sequência do casal e o
- * histórico do dia. As regras vêm todas de `src/game/` (pela camada `src/nest/`); aqui só se
- * mostra o resultado.
+ * Tela principal, a casinha do casal: a sala com os móveis e o filhote morando nela, com o
+ * humor atual, o saldo de corações, as 4 necessidades, os cuidados (e os corações que cada um
+ * rende), a sequência do casal e o histórico do dia. As regras vêm todas de `src/game/` (pela
+ * camada `src/nest/`); aqui só se mostra o resultado.
  */
 export default function HomeScreen() {
   const { nest, care, resetNest } = useNest();
   const { colors } = useTheme();
   const now = useNow();
+  const { width } = useWindowDimensions();
+  const sceneSize = Math.min(width - SCREEN_SIDE_PADDING * 2, MaxContentWidth);
   // Quem está cuidando. Fora do modo de desenvolvimento é sempre quem usa o aparelho.
   const [caregiver, setCaregiver] = useState<CaregiverId>('me');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -75,7 +82,7 @@ export default function HomeScreen() {
   if (nest === null) {
     return null;
   }
-  const { couple, pet, game, history } = nest;
+  const { couple, pet, game, history, house } = nest;
   const view = viewPet(game, now);
   // O relógio da tela pode estar alguns segundos atrás do último cuidado.
   const today = toGameDay(Math.max(now, game.updatedAt));
@@ -107,20 +114,24 @@ export default function HomeScreen() {
     if (tone === 'success') {
       setReaction((count) => count + 1);
     }
-    show(tone, message);
+    const hearts = heartsFeedback(outcome.hearts);
+    show(tone, hearts === null ? message : `${message} ${hearts}`);
   };
 
   return (
     <Screen>
       <View style={styles.hero}>
-        <Creature
-          species={pet.species}
-          color={pet.color}
-          mood={view.mood}
-          size={CREATURE_SIZE}
-          reaction={reaction}
-          accessibilityLabel={`${pet.name}: ${creatureLook(pet.species, pet.color)}`}
-        />
+        <HouseScene placed={house.placed} size={sceneSize}>
+          <Creature
+            species={pet.species}
+            color={pet.color}
+            mood={view.mood}
+            size={petSizeForScene(sceneSize)}
+            reaction={reaction}
+            backdrop="room"
+            accessibilityLabel={`${pet.name}: ${creatureLook(pet.species, pet.color)}`}
+          />
+        </HouseScene>
         <AppText variant="title" style={styles.centeredText}>
           {pet.name}
         </AppText>
@@ -128,8 +139,9 @@ export default function HomeScreen() {
           {moodSentence(pet.name, view.mood, view.asleep)}
         </AppText>
         <AppText variant="caption" style={styles.centeredText}>
-          Filhote de {couple.me} e {couple.partner}
+          Casinha de {couple.me} e {couple.partner}
         </AppText>
+        <HeartBalance hearts={house.hearts} testID="heart-balance" />
       </View>
 
       <Card>

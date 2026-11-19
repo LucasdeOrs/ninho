@@ -10,7 +10,7 @@ import WelcomeScreen from '@/app/onboarding/index';
 import PetScreen from '@/app/onboarding/pet';
 import { COLOR_LABELS, SPECIES_LABELS } from '@/constants/creature-labels';
 import { CREATURE_COLORS, SPECIES } from '@/constants/creatures';
-import { createPet } from '@/game';
+import { createHouse, createPet } from '@/game';
 import { NAME_MAX_LENGTH, NAME_TOO_LONG_MESSAGE, NEST_VERSION } from '@/nest/nest';
 import { loadNest, NEST_STORAGE_KEY, saveNest } from '@/nest/nest-storage';
 import { makeNest } from '@/test-utils/nest';
@@ -80,7 +80,9 @@ describe('first open', () => {
     expect(screen).toHavePathname('/onboarding');
     expect(screen.getByRole('header', { name: 'Ninho' })).toBeTruthy();
     expect(
-      screen.getByText('Um filhote para vocês dois cuidarem juntos, cada um do seu celular.'),
+      screen.getByText(
+        'A casinha de vocês dois, com um filhote morando nela. Cada um cuida do seu celular.',
+      ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();
   });
@@ -309,14 +311,16 @@ describe('creating the pet', () => {
 
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(screen.getByRole('header', { name: 'Bolinha' })).toBeTruthy();
-    expect(screen.getByText('Filhote de Ana e Lucas')).toBeTruthy();
+    expect(screen.getByText('Casinha de Ana e Lucas')).toBeTruthy();
     expect(screen.getByRole('image', { name: 'Bolinha: Pingo, cor Céu' })).toBeTruthy();
+    expect(screen.getByText('0 corações')).toBeTruthy();
     expect(JSON.parse((await AsyncStorage.getItem(NEST_STORAGE_KEY))!)).toEqual({
       version: NEST_VERSION,
       couple: { me: 'Ana', partner: 'Lucas' },
       pet: { name: 'Bolinha', species: 'sprout', color: 'sky', bornAt: NOW },
       game: createPet(NOW),
       history: [],
+      house: createHouse(),
     });
   });
 
@@ -379,7 +383,7 @@ describe('opening again', () => {
 
     expect(screen).toHavePathname('/');
     expect(screen.getByRole('header', { name: 'Bolinha' })).toBeTruthy();
-    expect(screen.getByText('Filhote de Ana e Lucas')).toBeTruthy();
+    expect(screen.getByText('Casinha de Ana e Lucas')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Começar' })).toBeNull();
   });
 

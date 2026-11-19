@@ -9,14 +9,29 @@ import {
   CARE_NOT_SAVED_MESSAGE,
   CARE_REJECTED_MESSAGE,
 } from '@/constants/care-labels';
-import { applyCare, HOUR_MS, MINUTE_MS, type PetState } from '@/game';
+import { CREATURE_ROOM_INK, CREATURE_THEME_INK } from '@/constants/creatures';
+import { houseDescription } from '@/constants/house-labels';
+import {
+  applyCare,
+  createHouse,
+  DAILY_CARE_HEARTS_MAX,
+  HOUR_MS,
+  MINUTE_MS,
+  STARTER_FURNITURE,
+  toGameDay,
+  type PetState,
+} from '@/game';
 import { NOW_REFRESH_MS } from '@/hooks/use-now';
 import * as nestModule from '@/nest/nest';
 import type { CareRecord } from '@/nest/nest';
 import { NestProvider } from '@/nest/nest-provider';
 import { loadNest, saveNest } from '@/nest/nest-storage';
+import { mockColorScheme } from '@/test-utils/color-scheme';
 import { brt, needs } from '@/test-utils/game';
 import { makeNest, TEST_BORN_AT } from '@/test-utils/nest';
+import { strokesIn, svgColor } from '@/test-utils/svg';
+
+jest.mock('react-native/Libraries/Utilities/useColorScheme');
 
 // O pulinho de verdade, mas com as chamadas registradas: o teste confere quando a tela pede um pulo.
 jest.mock('@/components/creature/use-creature-animation', () => {
@@ -62,6 +77,7 @@ function gameWith(values: PetState['needs'], extra: Partial<PetState> = {}): Pet
 }
 
 beforeEach(async () => {
+  mockColorScheme('light');
   clock = BORN;
   jest.spyOn(Date, 'now').mockImplementation(() => clock);
   await AsyncStorage.clear();
@@ -80,7 +96,7 @@ describe('<HomeScreen />: the pet', () => {
 
     expect(screen.getByRole('image', { name: 'Bolinha: Pingo, cor Menta' })).toBeTruthy();
     expect(screen.getByText('Bolinha está feliz')).toBeTruthy();
-    expect(screen.getByText('Filhote de Ana e Lucas')).toBeTruthy();
+    expect(screen.getByText('Casinha de Ana e Lucas')).toBeTruthy();
   });
 
   test('shows the mood the game rules give for the saved needs', async () => {
@@ -118,6 +134,148 @@ describe('<HomeScreen />: the pet', () => {
     await waitFor(() => expect(AsyncStorage.getItem).toHaveBeenCalled());
     expect(screen.queryByRole('header')).toBeNull();
     expect(screen.queryByRole('image')).toBeNull();
+  });
+});
+
+describe('<HomeScreen />: the house and its hearts', () => {
+  const PET_IMAGE = 'Bolinha: Pingo, cor Menta';
+
+  test('shows the room with the placed furniture and the pet living in it', async () => {
+    await renderHome();
+
+    expect(screen.getByRole('image', { name: houseDescription(STARTER_FURNITURE) })).toBeTruthy();
+    expect(
+      within(screen.getByTestId('house-pet-spot')).getByRole('image', { name: PET_IMAGE }),
+    ).toBeTruthy();
+  });
+
+  test('draws the furniture the couple placed', async () => {
+    const house = {
+      ...createHouse(),
+      owned: [...createHouse().owned, 'sofa-velvet' as const],
+      placed: { ...STARTER_FURNITURE, sofa: 'sofa-velvet' as const },
+    };
+    await saveNest(makeNest({ house }));
+    await renderHome();
+
+    expect(screen.getByRole('image', { name: houseDescription(house.placed) })).toBeTruthy();
+    expect(
+      screen.getByTestId('furniture-sofa-velvet', { includeHiddenElements: true }),
+    ).toBeTruthy();
+  });
+
+  test.each(['light', 'dark'] as const)(
+    'draws the pet with the dark room outline in the %s theme, so it stands out in the room',
+    async (scheme) => {
+      mockColorScheme(scheme);
+      await renderHome();
+
+      const strokes = strokesIn(
+        screen.getByTestId('creature-body-sprout', { includeHiddenElements: true }),
+      );
+      expect(strokes).toContainEqual(svgColor(CREATURE_ROOM_INK.outline));
+      expect(strokes).not.toContainEqual(svgColor(CREATURE_THEME_INK.dark.outline));
+    },
+  );
+
+  test.each([
+    [0, '0 corações'],
+    [1, '1 coração'],
+    [12, '12 corações'],
+  ])('shows a balance of %p hearts as text the screen reader reads', async (hearts, text) => {
+    await saveNest(makeNest({ house: { ...createHouse(), hearts } }));
+    await renderHome();
+
+    expect(within(screen.getByTestId('heart-balance')).getByText(text)).toBeTruthy();
+    // O coraçãozinho é enfeite: fica fora do leitor de tela.
+    expect(within(screen.getByTestId('heart-balance')).queryByTestId('heart-icon')).toBeNull();
+    expect(
+      within(screen.getByTestId('heart-balance')).getByTestId('heart-icon', {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+  });
+
+  test('a care adds its hearts to the balance and saves them with the care', async () => {
+    clock = BORN + 4 * HOUR_MS;
+    await renderHome();
+
+    await press('Alimentar');
+
+    expect(await screen.findByText('Ana alimentou Bolinha. +5 corações.')).toBeTruthy();
+    expect(within(screen.getByTestId('heart-balance')).getByText('5 corações')).toBeTruthy();
+    const saved = await loadNest();
+    expect(saved?.house.hearts).toBe(5);
+    expect(saved?.history).toHaveLength(1);
+  });
+
+  test('a repetition that gave nothing promises no hearts', async () => {
+    await saveNest(makeNest({ game: gameWith(needs(50, 50, 10, 80)) }));
+    await renderHome();
+    for (let i = 0; i < 3; i++) {
+      await press('Brincar');
+    }
+    await screen.findByText(/rendeu menos\. \+1 coração\./);
+
+    await press('Brincar');
+
+    const status = screen.getByTestId('care-feedback');
+    expect(await within(status).findByText(/desta vez não fez diferença/)).toBeTruthy();
+    expect(within(status).queryByText(/coraç/)).toBeNull();
+    // 5 + 2 + 1 dos três primeiros; o quarto não rendeu nada.
+    expect(within(screen.getByTestId('heart-balance')).getByText('8 corações')).toBeTruthy();
+  });
+
+  test('putting to sleep a pet that is not sleepy promises no hearts', async () => {
+    await saveNest(makeNest({ game: gameWith(needs(80, 80, 80, 100)) }));
+    await renderHome();
+
+    await press('Pôr para dormir');
+
+    expect(
+      await screen.findByText(
+        'Ana tentou pôr Bolinha para dormir, mas Bolinha não estava com sono.',
+      ),
+    ).toBeTruthy();
+    expect(within(screen.getByTestId('heart-balance')).getByText('0 corações')).toBeTruthy();
+  });
+
+  test('explains that the daily cap was reached, and the care still counts for the pet', async () => {
+    clock = BORN + 4 * HOUR_MS;
+    const house = {
+      ...createHouse(),
+      hearts: 40,
+      careHeartsToday: { day: toGameDay(clock), hearts: DAILY_CARE_HEARTS_MAX },
+    };
+    await saveNest(makeNest({ house }));
+    await renderHome();
+
+    await press('Alimentar');
+
+    expect(
+      await screen.findByText(
+        'Ana alimentou Bolinha. Os cuidados de hoje já renderam o máximo de corações. Amanhã tem mais.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId('care-feedback-success')).toBeTruthy();
+    expect(bar('Fome')).toHaveAccessibilityValue({ now: 100 });
+    expect(within(screen.getByTestId('heart-balance')).getByText('40 corações')).toBeTruthy();
+  });
+
+  test('announces the hearts on iOS together with the care', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    setDev(true);
+    await renderHome();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Lucas (par)' }));
+    await press('Brincar');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Ana (eu)' }));
+
+    await press('Alimentar');
+
+    const message = 'Ana alimentou Bolinha. +5 corações. Vocês dois cuidaram hoje: +10 corações.';
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(announce).toHaveBeenLastCalledWith(message);
+    expect(within(screen.getByTestId('heart-balance')).getByText('20 corações')).toBeTruthy();
   });
 });
 
@@ -178,7 +336,7 @@ describe('<HomeScreen />: cares', () => {
 
     await press('Alimentar');
 
-    expect(await screen.findByText('Ana alimentou Bolinha.')).toBeTruthy();
+    expect(await screen.findByText('Ana alimentou Bolinha. +5 corações.')).toBeTruthy();
     expect(bar('Fome')).toHaveAccessibilityValue({ now: 100 });
     const saved = await loadNest();
     expect(saved?.history).toEqual([{ kind: 'feed', by: 'me', at: clock }]);
@@ -193,7 +351,7 @@ describe('<HomeScreen />: cares', () => {
     const status = screen.getByTestId('care-feedback');
     expect(status).toHaveProp('role', 'status');
     expect(status).toHaveProp('aria-live', 'polite');
-    expect(await within(status).findByText('Ana deu banho em Bolinha.')).toBeTruthy();
+    expect(await within(status).findByText('Ana deu banho em Bolinha. +5 corações.')).toBeTruthy();
   });
 
   test('reads the feedback aloud on iOS, where a text change is not announced by itself', async () => {
@@ -201,10 +359,10 @@ describe('<HomeScreen />: cares', () => {
     await renderHome();
 
     await press('Alimentar');
-    await screen.findByText('Ana alimentou Bolinha.');
+    await screen.findByText('Ana alimentou Bolinha. +5 corações.');
 
     expect(Platform.OS).toBe('ios');
-    expect(announce).toHaveBeenCalledWith('Ana alimentou Bolinha.');
+    expect(announce).toHaveBeenCalledWith('Ana alimentou Bolinha. +5 corações.');
   });
 
   test('says when a repeated care gave less, and when it made no difference', async () => {
@@ -212,12 +370,12 @@ describe('<HomeScreen />: cares', () => {
     await renderHome();
 
     await press('Brincar');
-    expect(await screen.findByText('Ana brincou com Bolinha.')).toBeTruthy();
+    expect(await screen.findByText('Ana brincou com Bolinha. +5 corações.')).toBeTruthy();
 
     await press('Brincar');
     expect(
       await screen.findByText(
-        'Ana brincou com Bolinha. Como foi repetido logo em seguida, rendeu menos.',
+        'Ana brincou com Bolinha. Como foi repetido logo em seguida, rendeu menos. +2 corações.',
       ),
     ).toBeTruthy();
 
@@ -236,7 +394,7 @@ describe('<HomeScreen />: cares', () => {
 
     await press('Pôr para dormir');
 
-    expect(await screen.findByText('Ana pôs Bolinha para dormir.')).toBeTruthy();
+    expect(await screen.findByText('Ana pôs Bolinha para dormir. +5 corações.')).toBeTruthy();
     expect(screen.getByText('Bolinha está dormindo')).toBeTruthy();
   });
 
@@ -286,7 +444,7 @@ describe('<HomeScreen />: cares', () => {
 
     await press('Alimentar');
 
-    expect(await screen.findByText('Ana alimentou Bolinha.')).toBeTruthy();
+    expect(await screen.findByText('Ana alimentou Bolinha. +5 corações.')).toBeTruthy();
     expect(screen.queryByText(CARE_NOT_SAVED_MESSAGE)).toBeNull();
   });
 });
@@ -303,7 +461,7 @@ describe('<HomeScreen />: feedback tone and reaction', () => {
 
     await press('Alimentar');
 
-    await screen.findByText('Ana alimentou Bolinha.');
+    await screen.findByText('Ana alimentou Bolinha. +5 corações.');
     expect(screen.getByTestId('care-feedback-success')).toBeTruthy();
     expect(hopTrigger()).toBe(before + 1);
   });
@@ -369,7 +527,7 @@ describe('<HomeScreen />: feedback tone and reaction', () => {
     await press('Alimentar');
 
     await waitFor(() => expect(screen.getByTestId('care-feedback-success')).not.toBe(first));
-    expect(screen.getAllByText('Ana alimentou Bolinha.')).toHaveLength(1);
+    expect(screen.getAllByText('Ana alimentou Bolinha. +5 corações.')).toHaveLength(1);
   });
 });
 
@@ -417,7 +575,7 @@ describe('<HomeScreen />: history of the day', () => {
 
     await press('Alimentar');
 
-    await screen.findByText('Ana alimentou Bolinha.');
+    await screen.findByText('Ana alimentou Bolinha. +5 corações.');
     const rows = screen.getAllByLabelText(/^\d\d:\d\d, /);
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
       '09:00, Ana alimentou Bolinha',
@@ -456,11 +614,15 @@ describe('<HomeScreen />: development mode', () => {
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Lucas (par)' }));
     await press('Brincar');
-    expect(await screen.findByText('Lucas brincou com Bolinha.')).toBeTruthy();
+    expect(await screen.findByText('Lucas brincou com Bolinha. +5 corações.')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Ana (eu)' }));
     await press('Alimentar');
-    expect(await screen.findByText('Ana alimentou Bolinha.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Ana alimentou Bolinha. +5 corações. Vocês dois cuidaram hoje: +10 corações.',
+      ),
+    ).toBeTruthy();
 
     expect((await loadNest())?.history.map((care) => care.by)).toEqual(['partner', 'me']);
     expect(screen.getByText('1 dia seguido')).toBeTruthy();
@@ -487,7 +649,7 @@ describe('<HomeScreen />: development mode', () => {
     expect(screen.queryByText(CAREGIVER_GROUP, { includeHiddenElements: true })).toBeNull();
 
     await press('Brincar');
-    expect(await screen.findByText('Ana brincou com Bolinha.')).toBeTruthy();
+    expect(await screen.findByText('Ana brincou com Bolinha. +5 corações.')).toBeTruthy();
   });
 
   test('erases the nest with the development reset button', async () => {

@@ -22,6 +22,15 @@ describe('<WelcomeScreen />', () => {
     expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();
   });
 
+  test('talks about the couple house, with the pet living in it, and its hearts', async () => {
+    await render(<WelcomeScreen />);
+
+    expect(screen.getByText(/A casinha de vocês dois, com um filhote morando nela/)).toBeTruthy();
+    expect(
+      screen.getByText(/Cada cuidado rende corações, e com eles vocês decoram a casinha/),
+    ).toBeTruthy();
+  });
+
   test('hides the decorative creatures from the screen reader', async () => {
     await render(<WelcomeScreen />);
 

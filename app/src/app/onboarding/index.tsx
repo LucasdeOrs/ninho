@@ -30,7 +30,8 @@ export default function WelcomeScreen() {
           Ninho
         </AppText>
         <AppText style={styles.centeredText}>
-          A casinha de vocês dois, com um filhote morando nela. Cada um cuida do seu celular.
+          A casinha de vocês dois, com um filhote morando nela. Cada um cuida dele pelo próprio
+          celular.
         </AppText>
       </View>
 
@@ -41,8 +42,8 @@ export default function WelcomeScreen() {
           brincadeira e soneca.
         </AppText>
         <AppText>
-          Cada cuidado rende corações, e com eles vocês decoram a casinha. Quando os dois cuidam no
-          mesmo dia, vem um bônus e o filhote fica mais feliz. E ele nunca vai embora.
+          Cuidar do filhote rende corações para decorar a casinha. Quando os dois cuidam no mesmo
+          dia, vem um bônus e o filhote fica mais feliz. E ele nunca vai embora.
         </AppText>
       </Card>
 

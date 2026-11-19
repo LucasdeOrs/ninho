@@ -81,7 +81,7 @@ describe('first open', () => {
     expect(screen.getByRole('header', { name: 'Ninho' })).toBeTruthy();
     expect(
       screen.getByText(
-        'A casinha de vocês dois, com um filhote morando nela. Cada um cuida do seu celular.',
+        'A casinha de vocês dois, com um filhote morando nela. Cada um cuida dele pelo próprio celular.',
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Começar' })).toBeTruthy();

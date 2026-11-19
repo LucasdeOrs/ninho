@@ -25,9 +25,13 @@ describe('<WelcomeScreen />', () => {
   test('talks about the couple house, with the pet living in it, and its hearts', async () => {
     await render(<WelcomeScreen />);
 
-    expect(screen.getByText(/A casinha de vocês dois, com um filhote morando nela/)).toBeTruthy();
     expect(
-      screen.getByText(/Cada cuidado rende corações, e com eles vocês decoram a casinha/),
+      screen.getByText(
+        /A casinha de vocês dois, com um filhote morando nela\. Cada um cuida dele pelo próprio celular\./,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Cuidar do filhote rende corações para decorar a casinha/),
     ).toBeTruthy();
   });
 

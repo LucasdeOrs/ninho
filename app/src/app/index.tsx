@@ -123,6 +123,11 @@ export default function HomeScreen() {
           Casinha de {couple.me} e {couple.partner}
         </AppText>
         <HeartBalance hearts={house.hearts} testID="heart-balance" />
+        <Button
+          label="Decorar a casinha"
+          variant="secondary"
+          onPress={() => router.push('/decorate')}
+        />
       </View>
 
       <Card>
